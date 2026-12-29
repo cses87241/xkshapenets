@@ -93,7 +93,7 @@
                     <div data-s="4">5. 4 沿與 3 共同邊往上摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「下一步摺」沿共同邊往上摺（不中斷）</div>
+                <div id="hint">點擊「下一步摺」沿共同邊往上摺起來</div>
             </div>
         </div>
     </div>
@@ -253,7 +253,6 @@
             faces['5'] = makeFace('5');
             faces['6'] = makeFace('6');
 
-            // 方格緊貼（中心對齊）
             faces['1'].position.set(-size, 0, 0);
             faces['2'].position.set(0, 0, 0);
             faces['3'].position.set(size, 0, 0);
@@ -272,6 +271,7 @@
             return root;
         }
 
+        // 樞紐偏移改為往上摺起（z 方向）
         const foldSteps = [
             { face: '1', axis: 'y', angle: Math.PI / 2, pivot: { x: 0.5, y: 0 } },
             { face: '5', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: -0.5 } },
@@ -294,6 +294,7 @@
                 updateStepList();
 
                 const size = foldGroup.userData.size;
+                // 樞紐在共同邊中點
                 const pivot = new THREE.Vector3(
                     face.position.x + pivotRel.x * size,
                     face.position.y + pivotRel.y * size,
@@ -309,6 +310,7 @@
                     const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
                     const ang = startAngle + (targetAngle - startAngle) * ease;
 
+                    // 繞共同邊旋轉，讓面往上摺起
                     const offset = startPos.clone().sub(pivot);
                     const rotAxis = axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
                     offset.applyAxisAngle(rotAxis, ang - startAngle);
