@@ -99,7 +99,7 @@
                     <div data-s="4">5. 4 往另一方向摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「上一步」，4 保持附著 3 動畫還原</div>
+                <div id="hint">點擊「上一步」直接回到前一步</div>
             </div>
         </div>
     </div>
@@ -309,26 +309,24 @@
             history.push(state);
         }
 
-        function animateLocalRotation(face, axis, targetAngle, duration = 900) {
-            return new Promise(resolve => {
-                isAnimating = true;
-                updateStepList();
-                const start = face.rotation[axis];
-                const startTime = performance.now();
+        function restoreState() {
+            if (history.length === 0) return;
+            const state = history.pop();
+            const faces = foldGroup.userData.faces;
 
-                function tick(now) {
-                    const t = Math.min((now - startTime) / duration, 1);
-                    const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-                    face.rotation[axis] = start + (targetAngle - start) * ease;
-                    if (t < 1) {
-                        requestAnimationFrame(tick);
-                    } else {
-                        isAnimating = false;
-                        updateStepList();
-                        resolve();
-                    }
+            // 先把所有面拔回 root
+            Object.keys(faces).forEach(k => {
+                const f = faces[k];
+                if (f.parent !== foldGroup) {
+                    foldGroup.attach(f);
                 }
-                requestAnimationFrame(tick);
+            });
+
+            // 直接還原
+            Object.keys(state).forEach(k => {
+                const f = faces[k];
+                f.position.copy(state[k].position);
+                f.rotation.copy(state[k].rotation);
             });
         }
 
@@ -391,31 +389,9 @@
             updateStepList();
         }
 
-        async function doPrev() {
-            if (currentStep <= 0 || isAnimating || history.length === 0) return;
-
-            const faces = foldGroup.userData.faces;
-            const face4 = faces['4'];
-            const face3 = faces['3'];
-
-            // 如果正在從第 5 步回到第 4 步，4 仍附著 3，只動畫局部旋轉
-            if (currentStep === 5 && face4.parent === face3) {
-                history.pop(); // 丟掉這步的狀態
-                const targetAngle = face4.rotation.y + Math.PI / 2; // 反向旋轉回去
-                await animateLocalRotation(face4, 'y', targetAngle);
-            } else {
-                // 其他步驟用原本還原
-                const targetState = history.pop();
-                Object.keys(faces).forEach(k => {
-                    const f = faces[k];
-                    if (f.parent !== foldGroup) foldGroup.attach(f);
-                });
-                Object.keys(targetState).forEach(k => {
-                    faces[k].position.copy(targetState[k].position);
-                    faces[k].rotation.copy(targetState[k].rotation);
-                });
-            }
-
+        function doPrev() {
+            if (currentStep <= 0 || isAnimating) return;
+            restoreState();
             currentStep--;
             updateStepList();
         }
