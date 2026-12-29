@@ -52,6 +52,7 @@
             background: #3b82f6; color: white; border: none; padding: 8px 16px;
             border-radius: 8px; cursor: pointer;
         }
+        #next-btn:disabled { background: #555; cursor: not-allowed; }
         #hint {
             position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
             background: rgba(0,0,0,0.7); padding: 6px 14px; border-radius: 8px;
@@ -92,7 +93,7 @@
                     <div data-s="4">5. 4 沿橘線摺</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「下一步摺」依序摺紙</div>
+                <div id="hint">點擊「下一步摺」會有動畫摺起來</div>
             </div>
         </div>
     </div>
@@ -180,7 +181,6 @@
             });
         }
 
-        // Fold view
         const foldCanvas = document.getElementById('fold-canvas');
         const foldScene = new THREE.Scene();
         foldScene.background = new THREE.Color(0x111111);
@@ -193,6 +193,7 @@
 
         let foldGroup = null;
         let currentStep = 0;
+        let isAnimating = false;
 
         function resizeFold() {
             const w = foldCanvas.clientWidth;
@@ -212,6 +213,7 @@
             foldScene.add(foldGroup);
 
             currentStep = 0;
+            isAnimating = false;
             updateStepList();
             setTimeout(() => {
                 resizeFold();
@@ -267,11 +269,11 @@
         }
 
         const foldSteps = [
-            { face: '1', rot: { y: Math.PI/2 } },
-            { face: '5', rot: { x: -Math.PI/2 } },
-            { face: '6', rot: { x: Math.PI/2 } },
-            { face: '3', rot: { y: Math.PI/2 } },
-            { face: '4', rot: { y: Math.PI/2 } }
+            { face: '1', axis: 'y', angle: Math.PI/2 },
+            { face: '5', axis: 'x', angle: -Math.PI/2 },
+            { face: '6', axis: 'x', angle: Math.PI/2 },
+            { face: '3', axis: 'y', angle: Math.PI/2 },
+            { face: '4', axis: 'y', angle: Math.PI/2 }
         ];
 
         function updateStepList() {
@@ -279,15 +281,38 @@
                 el.classList.toggle('active', i === currentStep);
                 el.classList.toggle('done', i < currentStep);
             });
-            document.getElementById('next-btn').disabled = currentStep >= foldSteps.length;
+            document.getElementById('next-btn').disabled = currentStep >= foldSteps.length || isAnimating;
         }
 
-        function doNext() {
-            if (currentStep >= foldSteps.length) return;
+        function animateFold(face, axis, targetAngle, duration = 800) {
+            return new Promise(resolve => {
+                isAnimating = true;
+                updateStepList();
+                const start = face.rotation[axis];
+                const startTime = performance.now();
+
+                function tick(now) {
+                    const t = Math.min((now - startTime) / duration, 1);
+                    const ease = t < 0.5 ? 2*t*t : -1 + (4 - 2*t)*t; // easeInOut
+                    face.rotation[axis] = start + (targetAngle - start) * ease;
+                    if (t < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        isAnimating = false;
+                        updateStepList();
+                        resolve();
+                    }
+                }
+                requestAnimationFrame(tick);
+            });
+        }
+
+        async function doNext() {
+            if (currentStep >= foldSteps.length || isAnimating) return;
             const s = foldSteps[currentStep];
             const face = foldGroup.userData.faces[s.face];
-            if (s.rot.y) face.rotation.y += s.rot.y;
-            if (s.rot.x) face.rotation.x += s.rot.x;
+            const target = face.rotation[s.axis] + s.angle;
+            await animateFold(face, s.axis, target);
             currentStep++;
             updateStepList();
         }
