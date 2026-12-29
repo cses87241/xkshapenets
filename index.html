@@ -88,7 +88,7 @@
             <div id="large-view">
                 <button id="back-btn">← 回到展開圖列表</button>
                 <canvas id="large-canvas"></canvas>
-                <div id="hint">左鍵點擊方格：沿黑線摺 90°（像摺紙）｜右鍵：展開</div>
+                <div id="hint">左鍵點擊方格：沿共用黑線摺 90°｜右鍵：展開</div>
             </div>
         </div>
     </div>
@@ -121,29 +121,32 @@
             g.add(mesh);
             g.add(lines);
             g.userData.folded = false;
-            g.userData.foldAngle = 0;
             return g;
         }
 
         function buildNet(blocks) {
-            const group = new THREE.Group();
+            const root = new THREE.Group();
             const size = 0.85;
             const map = {};
 
             blocks.forEach(([x, y]) => {
+                const pivot = new THREE.Group();
                 const sq = createSquare(size);
-                sq.position.set(x * size, y * size, 0);
-                sq.userData.gx = x;
-                sq.userData.gy = y;
-                group.add(sq);
-                map[`${x},${y}`] = sq;
+                sq.position.set(size / 2, size / 2, 0); // 相對 pivot 的位置
+                pivot.add(sq);
+                pivot.position.set(x * size, y * size, 0);
+                pivot.userData.gx = x;
+                pivot.userData.gy = y;
+                pivot.userData.square = sq;
+                root.add(pivot);
+                map[`${x},${y}`] = pivot;
             });
 
-            // 建立相鄰關係
-            group.children.forEach(sq => {
-                const x = sq.userData.gx;
-                const y = sq.userData.gy;
-                sq.userData.neighbors = {
+            // 建立相鄰
+            root.children.forEach(pivot => {
+                const x = pivot.userData.gx;
+                const y = pivot.userData.gy;
+                pivot.userData.neighbors = {
                     right: map[`${x+1},${y}`] || null,
                     left: map[`${x-1},${y}`] || null,
                     up: map[`${x},${y+1}`] || null,
@@ -151,10 +154,10 @@
                 };
             });
 
-            const box = new THREE.Box3().setFromObject(group);
+            const box = new THREE.Box3().setFromObject(root);
             const center = box.getCenter(new THREE.Vector3());
-            group.position.sub(center);
-            return group;
+            root.position.sub(center);
+            return root;
         }
 
         function renderGallery() {
@@ -233,46 +236,32 @@
             }, 50);
         }
 
-        function foldAroundEdge(target, direction) {
-            // 簡化：將方格沿相鄰邊旋轉 90 度（保持連接感）
+        function foldPivot(pivot, dir) {
             const size = 0.85;
-            const half = size / 2;
-
-            if (direction === 'right') {
-                target.rotation.y = Math.PI / 2;
-                target.position.x += half;
-                target.position.z += half;
-            } else if (direction === 'left') {
-                target.rotation.y = -Math.PI / 2;
-                target.position.x -= half;
-                target.position.z += half;
-            } else if (direction === 'up') {
-                target.rotation.x = -Math.PI / 2;
-                target.position.y += half;
-                target.position.z += half;
-            } else if (direction === 'down') {
-                target.rotation.x = Math.PI / 2;
-                target.position.y -= half;
-                target.position.z += half;
+            // 移動 pivot 到共用邊並旋轉
+            if (dir === 'right') {
+                pivot.position.x += size;
+                pivot.rotation.y = Math.PI / 2;
+            } else if (dir === 'left') {
+                pivot.rotation.y = -Math.PI / 2;
+            } else if (dir === 'up') {
+                pivot.position.y += size;
+                pivot.rotation.x = -Math.PI / 2;
+            } else if (dir === 'down') {
+                pivot.rotation.x = Math.PI / 2;
             }
-            target.userData.folded = true;
-            target.userData.foldDir = direction;
+            pivot.userData.folded = true;
+            pivot.userData.foldDir = dir;
         }
 
-        function unfold(target) {
-            // 簡單回到平面（重新計算位置）
+        function unfoldPivot(pivot) {
             const size = 0.85;
-            target.rotation.set(0, 0, 0);
-            target.position.set(
-                target.userData.gx * size,
-                target.userData.gy * size,
-                0
-            );
-            // 重新居中整個 group
+            pivot.rotation.set(0, 0, 0);
+            pivot.position.set(pivot.userData.gx * size, pivot.userData.gy * size, 0);
             const box = new THREE.Box3().setFromObject(largeGroup);
             const center = box.getCenter(new THREE.Vector3());
             largeGroup.position.sub(center);
-            target.userData.folded = false;
+            pivot.userData.folded = false;
         }
 
         const raycaster = new THREE.Raycaster();
@@ -291,19 +280,20 @@
             const intersects = raycaster.intersectObjects(largeGroup.children, true);
 
             if (intersects.length > 0) {
-                let target = intersects[0].object;
-                while (target.parent && target.parent !== largeGroup) {
-                    target = target.parent;
+                let obj = intersects[0].object;
+                while (obj.parent && obj.parent !== largeGroup) {
+                    obj = obj.parent;
                 }
-                if (target.parent === largeGroup) {
-                    if (e.button === 0 && !target.userData.folded) {
-                        const n = target.userData.neighbors;
-                        if (n.right) foldAroundEdge(target, 'right');
-                        else if (n.left) foldAroundEdge(target, 'left');
-                        else if (n.up) foldAroundEdge(target, 'up');
-                        else if (n.down) foldAroundEdge(target, 'down');
-                    } else if (e.button === 2 && target.userData.folded) {
-                        unfold(target);
+                const pivot = obj;
+                if (pivot.parent === largeGroup) {
+                    if (e.button === 0 && !pivot.userData.folded) {
+                        const n = pivot.userData.neighbors;
+                        if (n.right) foldPivot(pivot, 'right');
+                        else if (n.left) foldPivot(pivot, 'left');
+                        else if (n.up) foldPivot(pivot, 'up');
+                        else if (n.down) foldPivot(pivot, 'down');
+                    } else if (e.button === 2 && pivot.userData.folded) {
+                        unfoldPivot(pivot);
                     }
                 }
             }
