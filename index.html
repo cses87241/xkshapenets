@@ -14,44 +14,41 @@
     </script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: system-ui, sans-serif; background: #f8fafc; }
+        body { font-family: system-ui, sans-serif; background: #111; color: white; }
         #app { display: flex; height: 100vh; }
         #sidebar {
-            width: 220px; background: white; border-right: 1px solid #e2e8f0;
+            width: 220px; background: #1a1a1a; border-right: 1px solid #333;
             overflow-y: auto; padding: 14px 12px; flex-shrink: 0;
         }
         #sidebar h1 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-        #sidebar .sub { font-size: 12px; color: #64748b; margin-bottom: 12px; }
-        #sidebar h2 { font-size: 14px; font-weight: 600; margin: 12px 0 6px; color: #334155; }
+        #sidebar .sub { font-size: 12px; color: #aaa; margin-bottom: 12px; }
+        #sidebar h2 { font-size: 14px; font-weight: 600; margin: 12px 0 6px; color: #ddd; }
         .btn {
             display: block; width: 100%; text-align: left; padding: 8px 10px;
             margin-bottom: 4px; border-radius: 6px; font-size: 13px; cursor: pointer;
-            border: 1px solid #e2e8f0; background: #f8fafc;
+            border: 1px solid #444; background: #222; color: white;
         }
-        .btn.active { background: #dbeafe; border-color: #3b82f6; font-weight: 600; }
-        .prism { border-left: 3px solid #3b82f6; }
-        .pyramid { border-left: 3px solid #f59e0b; }
+        .btn.active { background: #3b82f6; border-color: #3b82f6; }
         #main {
-            flex: 1; overflow-y: auto; padding: 16px; background: #f1f5f9;
+            flex: 1; overflow-y: auto; padding: 16px; background: #000;
         }
         #title {
-            font-size: 20px; font-weight: 700; margin-bottom: 12px; color: #1e2937;
+            font-size: 20px; font-weight: 700; margin-bottom: 12px; color: white;
         }
         .net-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 14px;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
         }
         .net-card {
-            background: white; border-radius: 12px; padding: 12px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            background: #111; border-radius: 8px; padding: 8px;
+            border: 1px solid #333;
         }
         .net-card h3 {
-            font-size: 13px; margin-bottom: 6px; color: #334155; text-align: center;
+            font-size: 12px; margin-bottom: 6px; color: #ccc; text-align: center;
         }
         .net-canvas {
-            width: 100%; height: 200px; background: #ffffff; border-radius: 8px;
-            border: 1px solid #e2e8f0; display: block;
+            width: 100%; height: 180px; background: #000; display: block;
         }
     </style>
 </head>
@@ -62,24 +59,24 @@
             <p class="sub">選擇形體，查看所有展開圖</p>
 
             <h2>柱體</h2>
-            <button class="btn prism" data-type="prism" data-sides="3">三角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="4">四角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="5">五角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="6">六角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="7">七角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="8">八角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="9">九角柱</button>
-            <button class="btn prism" data-type="prism" data-sides="10">十角柱</button>
+            <button class="btn" data-type="prism" data-sides="3">三角柱</button>
+            <button class="btn" data-type="prism" data-sides="4">四角柱</button>
+            <button class="btn" data-type="prism" data-sides="5">五角柱</button>
+            <button class="btn" data-type="prism" data-sides="6">六角柱</button>
+            <button class="btn" data-type="prism" data-sides="7">七角柱</button>
+            <button class="btn" data-type="prism" data-sides="8">八角柱</button>
+            <button class="btn" data-type="prism" data-sides="9">九角柱</button>
+            <button class="btn" data-type="prism" data-sides="10">十角柱</button>
 
             <h2>錐體</h2>
-            <button class="btn pyramid" data-type="pyramid" data-sides="3">三角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="4">四角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="5">五角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="6">六角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="7">七角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="8">八角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="9">九角錐</button>
-            <button class="btn pyramid" data-type="pyramid" data-sides="10">十角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="3">三角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="4">四角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="5">五角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="6">六角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="7">七角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="8">八角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="9">九角錐</button>
+            <button class="btn" data-type="pyramid" data-sides="10">十角錐</button>
         </div>
 
         <div id="main">
@@ -91,120 +88,70 @@
     <script type="module">
         import * as THREE from 'three';
 
-        const nameMap = ['','','','三','四','五','六','七','八','九','十'];
-
+        // 四角柱展開圖（方塊組成，對應常見樣式）
         const squarePrismNets = [
-            { name: '1. 十字式', layout: 'cross' },
-            { name: '2. 一字式', layout: 'line' },
-            { name: '3. Z字式', layout: 'z' },
-            { name: '4. 交錯式 A', layout: 'zigzag1' },
-            { name: '5. 交錯式 B', layout: 'zigzag2' },
-            { name: '6. 底面分開 A', layout: 'split1' },
-            { name: '7. 底面分開 B', layout: 'split2' },
-            { name: '8. L形式', layout: 'l' },
-            { name: '9. T形式', layout: 't' },
-            { name: '10. 階梯式', layout: 'stair' },
-            { name: '11. 其他常見', layout: 'other' }
+            { name: '1', blocks: [[0,0],[1,0],[2,0],[3,0],[1,1],[1,-1]] },
+            { name: '2', blocks: [[0,0],[1,0],[2,0],[3,0],[0,1],[3,-1]] },
+            { name: '3', blocks: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,-1]] },
+            { name: '4', blocks: [[0,0],[1,0],[2,0],[1,1],[1,2],[0,-1]] },
+            { name: '5', blocks: [[0,0],[1,0],[2,0],[3,0],[1,1],[2,-1]] },
+            { name: '6', blocks: [[0,0],[1,0],[2,0],[1,1],[2,1],[0,-1]] },
+            { name: '7', blocks: [[0,0],[1,0],[2,0],[0,1],[2,1],[1,-1]] },
+            { name: '8', blocks: [[0,0],[1,0],[0,1],[1,1],[2,1],[1,-1]] },
+            { name: '9', blocks: [[0,0],[1,0],[2,0],[1,1],[0,1],[2,-1]] },
+            { name: '10', blocks: [[0,0],[1,0],[2,0],[3,0],[0,1],[1,-1]] },
+            { name: '11', blocks: [[0,0],[1,0],[2,0],[1,1],[1,2],[2,-1]] }
         ];
 
         function createMiniScene(canvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xffffff);
-            const camera = new THREE.OrthographicCamera(-5, 5, 3.5, -3.5, 0.1, 20);
+            scene.background = new THREE.Color(0x000000);
+            const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 20);
             camera.position.set(0, 0, 8);
             camera.lookAt(0, 0, 0);
 
             const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-            // 延遲設定大小，確保已有排版尺寸
             setTimeout(() => {
-                const w = canvas.clientWidth || 260;
-                const h = canvas.clientHeight || 200;
+                const w = canvas.clientWidth || 240;
+                const h = canvas.clientHeight || 180;
                 renderer.setSize(w, h);
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             }, 50);
 
-            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
             return { scene, camera, renderer };
         }
 
-        function createRect(w, h) {
-            const geo = new THREE.PlaneGeometry(w, h);
+        function createSquare(size = 0.9) {
+            const geo = new THREE.PlaneGeometry(size, size);
             const mat = new THREE.MeshBasicMaterial({
                 color: 0xffffff,
-                side: THREE.DoubleSide,
-                transparent: true,
-                opacity: 0.1
+                side: THREE.DoubleSide
             });
             const mesh = new THREE.Mesh(geo, mat);
             const edges = new THREE.EdgesGeometry(geo);
-            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111827 }));
+            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000 }));
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
             return g;
         }
 
-        function buildSquarePrismNet(layout) {
+        function buildNet(blocks) {
             const group = new THREE.Group();
-            const w = 1.2, h = 0.8;
-
-            const positions = {
-                cross: [
-                    [0, 0, w, h], [w, 0, w, h], [-w, 0, w, h], [0, h, w, 1], [0, -h, w, 1], [w*2, 0, w, h]
-                ],
-                line: [
-                    [-1.5*w, 0, w, h], [-0.5*w, 0, w, h], [0.5*w, 0, w, h], [1.5*w, 0, w, h],
-                    [0, h, w, 1], [0, -h, w, 1]
-                ],
-                z: [
-                    [-w, h/2, w, h], [0, h/2, w, h], [w, -h/2, w, h], [2*w, -h/2, w, h],
-                    [0, h*1.5, w, 1], [w, -h*1.5, w, 1]
-                ],
-                zigzag1: [
-                    [-1.5*w, 0, w, h], [-0.5*w, 0, w, h], [0.5*w, h, w, h], [1.5*w, h, w, h],
-                    [-0.5*w, -h, w, 1], [0.5*w, 2*h, w, 1]
-                ],
-                zigzag2: [
-                    [-w, 0, w, h], [0, 0, w, h], [w, 0, w, h], [0, h, w, h],
-                    [-w, -h, w, 1], [w, -h, w, 1]
-                ],
-                split1: [
-                    [-1.5*w, 0, w, h], [-0.5*w, 0, w, h], [0.5*w, 0, w, h], [1.5*w, 0, w, h],
-                    [-2.5*w, 0, w, 1], [2.5*w, 0, w, 1]
-                ],
-                split2: [
-                    [0, 0, w, h], [w, 0, w, h], [2*w, 0, w, h], [3*w, 0, w, h],
-                    [0, h, w, 1], [3*w, -h, w, 1]
-                ],
-                l: [
-                    [0, 0, w, h], [w, 0, w, h], [2*w, 0, w, h], [0, h, w, h],
-                    [0, -h, w, 1], [2*w, -h, w, 1]
-                ],
-                t: [
-                    [-w, 0, w, h], [0, 0, w, h], [w, 0, w, h], [0, h, w, h],
-                    [0, -h, w, 1], [0, 2*h, w, 1]
-                ],
-                stair: [
-                    [-1.5*w, -0.5*h, w, h], [-0.5*w, 0, w, h], [0.5*w, 0.5*h, w, h], [1.5*w, h, w, h],
-                    [-0.5*w, -h, w, 1], [1.5*w, 1.5*h, w, 1]
-                ],
-                other: [
-                    [0, 0, w, h], [w, 0, w, h], [0, h, w, h], [w, -h, w, h],
-                    [-w, 0, w, 1], [2*w, 0, w, 1]
-                ]
-            };
-
-            const pos = positions[layout] || positions.cross;
-            pos.forEach(([x, y, ww, hh]) => {
-                const face = createRect(ww, hh);
-                face.position.set(x, y, 0);
-                group.add(face);
+            const size = 0.85;
+            blocks.forEach(([x, y]) => {
+                const sq = createSquare(size);
+                sq.position.set(x * size, y * size, 0);
+                group.add(sq);
             });
-
+            // 居中
+            const box = new THREE.Box3().setFromObject(group);
+            const center = box.getCenter(new THREE.Vector3());
+            group.position.sub(center);
             return group;
         }
 
-        function renderNetCard(layout, label) {
+        function renderNetCard(blocks, label) {
             const card = document.createElement('div');
             card.className = 'net-card';
             card.innerHTML = `<h3>${label}</h3><canvas class="net-canvas"></canvas>`;
@@ -212,13 +159,12 @@
             const canvas = card.querySelector('canvas');
             const { scene, camera, renderer } = createMiniScene(canvas);
 
-            const group = buildSquarePrismNet(layout);
+            const group = buildNet(blocks);
             scene.add(group);
 
-            // 確保排版完成後再渲染
             setTimeout(() => {
-                const w = canvas.clientWidth || 260;
-                const h = canvas.clientHeight || 200;
+                const w = canvas.clientWidth || 240;
+                const h = canvas.clientHeight || 180;
                 renderer.setSize(w, h);
                 renderer.render(scene, camera);
             }, 100);
@@ -229,21 +175,21 @@
         function showSquarePrismNets() {
             const grid = document.getElementById('net-grid');
             grid.innerHTML = '';
-            document.getElementById('title').textContent = '四角柱的所有展開圖';
+            document.getElementById('title').textContent = '四角柱的展開圖';
 
             document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
             document.querySelector('[data-sides="4"][data-type="prism"]')?.classList.add('active');
 
             squarePrismNets.forEach(n => {
-                const card = renderNetCard(n.layout, n.name);
+                const card = renderNetCard(n.blocks, n.name);
                 grid.appendChild(card);
             });
         }
 
         function showOther(type, sides) {
             const grid = document.getElementById('net-grid');
-            grid.innerHTML = '<p style="padding:20px;color:#64748b;">此形體的展開圖正在補充中，請先查看四角柱。</p>';
-            document.getElementById('title').textContent = nameMap[sides] + (type==='prism'?'角柱':'角錐') + ' 展開圖';
+            grid.innerHTML = '<p style="padding:20px;color:#aaa;">此形體的展開圖正在補充中，請先查看四角柱。</p>';
+            document.getElementById('title').textContent = '展開圖';
             document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
             document.querySelector(`[data-type="${type}"][data-sides="${sides}"]`)?.classList.add('active');
         }
@@ -260,7 +206,6 @@
             });
         });
 
-        // 預設
         setTimeout(() => {
             document.querySelector('[data-sides="4"][data-type="prism"]').click();
         }, 200);
