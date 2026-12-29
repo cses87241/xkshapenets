@@ -39,27 +39,20 @@
         }
         .net-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 14px;
         }
         .net-card {
             background: white; border-radius: 12px; padding: 12px;
             box-shadow: 0 1px 4px rgba(0,0,0,0.08);
         }
         .net-card h3 {
-            font-size: 14px; margin-bottom: 8px; color: #334155;
+            font-size: 13px; margin-bottom: 6px; color: #334155; text-align: center;
         }
         .net-canvas {
-            width: 100%; height: 220px; background: #f8fafc; border-radius: 8px;
+            width: 100%; height: 200px; background: #ffffff; border-radius: 8px;
+            border: 1px solid #e2e8f0;
         }
-        .net-actions {
-            margin-top: 8px; display: flex; gap: 6px;
-        }
-        .net-actions button {
-            flex: 1; padding: 6px; font-size: 12px; border-radius: 6px;
-            border: 1px solid #e2e8f0; background: #f1f5f9; cursor: pointer;
-        }
-        .net-actions button:hover { background: #e2e8f0; }
     </style>
 </head>
 <body>
@@ -100,33 +93,25 @@
 
         const nameMap = ['','','','三','四','五','六','七','八','九','十'];
 
-        const nets = {
-            prism: {
-                3: ['直列式', '交錯式', '底面分開'],
-                4: ['十字式', '一字式', '交錯式', 'Z字式'],
-                5: ['直列式', '交錯式', '底面分開'],
-                6: ['直列式', '交錯式', '底面分開'],
-                7: ['直列式', '交錯式'],
-                8: ['直列式', '交錯式'],
-                9: ['直列式', '交錯式'],
-                10: ['直列式', '交錯式']
-            },
-            pyramid: {
-                3: ['星形', '交錯式', '底面中心'],
-                4: ['星形', '交錯式', '底面中心', '一字式'],
-                5: ['星形', '交錯式', '底面中心'],
-                6: ['星形', '交錯式', '底面中心'],
-                7: ['星形', '交錯式'],
-                8: ['星形', '交錯式'],
-                9: ['星形', '交錯式'],
-                10: ['星形', '交錯式']
-            }
-        };
+        // 四角柱（長方柱）常見 11 種展開圖定義（簡化位置）
+        const squarePrismNets = [
+            { name: '1. 十字式', layout: 'cross' },
+            { name: '2. 一字式', layout: 'line' },
+            { name: '3. Z字式', layout: 'z' },
+            { name: '4. 交錯式 A', layout: 'zigzag1' },
+            { name: '5. 交錯式 B', layout: 'zigzag2' },
+            { name: '6. 底面分開 A', layout: 'split1' },
+            { name: '7. 底面分開 B', layout: 'split2' },
+            { name: '8. L形式', layout: 'l' },
+            { name: '9. T形式', layout: 't' },
+            { name: '10. 階梯式', layout: 'stair' },
+            { name: '11. 其他常見', layout: 'other' }
+        ];
 
         function createMiniScene(canvas) {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xf8fafc);
-            const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 20);
+            scene.background = new THREE.Color(0xffffff);
+            const camera = new THREE.OrthographicCamera(-5, 5, 3.5, -3.5, 0.1, 20);
             camera.position.set(0, 0, 8);
             camera.lookAt(0, 0, 0);
 
@@ -134,131 +119,135 @@
             renderer.setSize(canvas.clientWidth, canvas.clientHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-            scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-            const dir = new THREE.DirectionalLight(0xffffff, 0.4);
-            dir.position.set(2, 3, 4);
-            scene.add(dir);
-
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
             return { scene, camera, renderer };
         }
 
-        function createFace(w, h, color) {
+        function createRect(w, h, color = 0xffffff) {
             const geo = new THREE.PlaneGeometry(w, h);
-            const mat = new THREE.MeshPhongMaterial({
-                color, side: THREE.DoubleSide, transparent: true, opacity: 0.9
+            const mat = new THREE.MeshBasicMaterial({
+                color: color,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.15
             });
             const mesh = new THREE.Mesh(geo, mat);
             const edges = new THREE.EdgesGeometry(geo);
-            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x1e2937 }));
+            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111827, linewidth: 2 }));
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
             return g;
         }
 
-        function buildPrismNet(sides, netId) {
+        function buildSquarePrismNet(layout) {
             const group = new THREE.Group();
-            const sw = 0.9, h = 1.6, r = 0.7;
-            const cBase = 0x93c5fd, cSide = 0xbfdbfe;
+            const w = 1.2, h = 0.8, d = 1.0; // 長、寬、高的展開寬度
 
-            for (let i = 0; i < sides; i++) {
-                const f = createFace(sw, h, cSide);
-                let x = (i - (sides-1)/2) * sw;
-                let y = 0;
-                if (netId === 1) x = (i - (sides-1)/2) * sw * 0.85 + (i%2)*0.15;
-                if (netId === 2) y = (i%2) * 0.15;
-                f.position.set(x, y, 0);
-                group.add(f);
-            }
+            // 標準四個側面 + 上下底
+            const positions = {
+                cross: [
+                    [0, 0, w, h], [w, 0, w, h], [-w, 0, w, h], [0, h, w, d], [0, -h, w, d], [w*2, 0, w, h]
+                ],
+                line: [
+                    [-1.5*w, 0, w, h], [-0.5*w, 0, w, h], [0.5*w, 0, w, h], [1.5*w, 0, w, h],
+                    [0, h, w, d], [0, -h, w, d]
+                ],
+                z: [
+                    [-w, h/2, w, h], [0, h/2, w, h], [w, -h/2, w, h], [2*w, -h/2, w, h],
+                    [0, h*1.5, w, d], [w, -h*1.5, w, d]
+                ],
+                zigzag1: [
+                    [-1.5*w, 0, w, h], [-0.5*w, 0, w, h], [0.5*w, h, w, h], [1.5*w, h, w, h],
+                    [-0.5*w, -h, w, d], [0.5*w, 2*h, w, d]
+                ],
+                zigzag2: [
+                    [-w, 0, w, h], [0, 0, w, h], [w, 0, w, h], [0, h, w, h],
+                    [-w, -h, w, d], [w, -h, w, d]
+                ],
+                split1: [
+                    [-1.5*w, 0, w, h], [-0.5*w, 0, w, h], [0.5*w, 0, w, h], [1.5*w, 0, w, h],
+                    [-2.5*w, 0, w, d], [2.5*w, 0, w, d]
+                ],
+                split2: [
+                    [0, 0, w, h], [w, 0, w, h], [2*w, 0, w, h], [3*w, 0, w, h],
+                    [0, h, w, d], [3*w, -h, w, d]
+                ],
+                l: [
+                    [0, 0, w, h], [w, 0, w, h], [2*w, 0, w, h], [0, h, w, h],
+                    [0, -h, w, d], [2*w, -h, w, d]
+                ],
+                t: [
+                    [-w, 0, w, h], [0, 0, w, h], [w, 0, w, h], [0, h, w, h],
+                    [0, -h, w, d], [0, 2*h, w, d]
+                ],
+                stair: [
+                    [-1.5*w, -0.5*h, w, h], [-0.5*w, 0, w, h], [0.5*w, 0.5*h, w, h], [1.5*w, h, w, h],
+                    [-0.5*w, -h, w, d], [1.5*w, 1.5*h, w, d]
+                ],
+                other: [
+                    [0, 0, w, h], [w, 0, w, h], [0, h, w, h], [w, -h, w, h],
+                    [-w, 0, w, d], [2*w, 0, w, d]
+                ]
+            };
 
-            const top = createFace(r*1.5, r*1.5, cBase);
-            top.position.set(netId === 3 ? -2.2 : 0, h/2 + r*0.8, 0);
-            group.add(top);
-
-            const bot = createFace(r*1.5, r*1.5, cBase);
-            bot.position.set(netId === 3 ? 2.2 : 0, -h/2 - r*0.8, 0);
-            group.add(bot);
+            const pos = positions[layout] || positions.cross;
+            pos.forEach(([x, y, ww, hh]) => {
+                const face = createRect(ww, hh);
+                face.position.set(x, y, 0);
+                group.add(face);
+            });
 
             return group;
         }
 
-        function buildPyramidNet(sides, netId) {
-            const group = new THREE.Group();
-            const r = 0.8, h = 1.8;
-            const cBase = 0xfde68a, cSide = 0xfcd34d;
-
-            const base = createFace(r*1.6, r*1.6, cBase);
-            group.add(base);
-
-            for (let i = 0; i < sides; i++) {
-                const ang = (i / sides) * Math.PI * 2 + (netId === 1 ? 0.25 : 0);
-                const f = createFace(1.1, h*0.7, cSide);
-                const dist = r + 0.75 + (netId === 2 ? 0.2 : 0);
-                f.position.set(Math.cos(ang)*dist, Math.sin(ang)*dist, 0);
-                f.rotation.z = ang + Math.PI/2;
-                group.add(f);
-            }
-            return group;
-        }
-
-        function renderNetCard(type, sides, netId, label) {
+        function renderNetCard(layout, label) {
             const card = document.createElement('div');
             card.className = 'net-card';
-            card.innerHTML = `
-                <h3>${label}</h3>
-                <canvas class="net-canvas"></canvas>
-                <div class="net-actions">
-                    <button class="view-btn">放大查看</button>
-                    <button class="fold-btn">拼組預覽</button>
-                </div>
-            `;
+            card.innerHTML = `<h3>${label}</h3><canvas class="net-canvas"></canvas>`;
 
             const canvas = card.querySelector('canvas');
             const { scene, camera, renderer } = createMiniScene(canvas);
 
-            const group = type === 'prism'
-                ? buildPrismNet(sides, netId)
-                : buildPyramidNet(sides, netId);
+            const group = buildSquarePrismNet(layout);
             scene.add(group);
-
-            function draw() {
-                renderer.render(scene, camera);
-            }
-            draw();
-
-            card.querySelector('.fold-btn').onclick = () => {
-                group.traverse(o => {
-                    if (o.userData) o.rotation.x = -Math.PI/2 * 0.7;
-                });
-                // 簡易拐起動畫
-                group.children.forEach((c, i) => {
-                    if (i > 0) c.rotation.x = -Math.PI / 2 * 0.75;
-                });
-                draw();
-            };
+            renderer.render(scene, camera);
 
             return card;
         }
 
-        function showAllNets(type, sides) {
+        function showSquarePrismNets() {
             const grid = document.getElementById('net-grid');
             grid.innerHTML = '';
-            const name = nameMap[sides] + (type === 'prism' ? '角柱' : '角錐');
-            document.getElementById('title').textContent = name + ' 的所有展開圖';
+            document.getElementById('title').textContent = '四角柱的所有展開圖';
 
             document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
-            document.querySelector(`[data-type="${type}"][data-sides="${sides}"]`)?.classList.add('active');
+            document.querySelector('[data-sides="4"][data-type="prism"]')?.classList.add('active');
 
-            const list = nets[type][sides] || ['標準'];
-            list.forEach((label, idx) => {
-                const card = renderNetCard(type, sides, idx, label);
+            squarePrismNets.forEach(n => {
+                const card = renderNetCard(n.layout, n.name);
                 grid.appendChild(card);
             });
         }
 
+        // 其他形體暫時仍用簡化版
+        function showOther(type, sides) {
+            const grid = document.getElementById('net-grid');
+            grid.innerHTML = '<p style="padding:20px;color:#64748b;">此形體的展開圖正在補充中，請先查看四角柱。</p>';
+            document.getElementById('title').textContent = nameMap[sides] + (type==='prism'?'角柱':'角錐') + ' 展開圖';
+            document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-type="${type}"][data-sides="${sides}"]`)?.classList.add('active');
+        }
+
         document.querySelectorAll('.btn[data-type]').forEach(btn => {
             btn.addEventListener('click', () => {
-                showAllNets(btn.dataset.type, parseInt(btn.dataset.sides));
+                const type = btn.dataset.type;
+                const sides = parseInt(btn.dataset.sides);
+                if (type === 'prism' && sides === 4) {
+                    showSquarePrismNets();
+                } else {
+                    showOther(type, sides);
+                }
             });
         });
 
