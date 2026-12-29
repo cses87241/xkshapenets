@@ -14,7 +14,7 @@
     </script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: system-ui, sans-serif; background: #111; color: white; overflow: hidden; }
+        body { font-family: system-ui, sans-serif; background: #111; color: white; }
         #app { display: flex; height: 100vh; }
         #sidebar {
             width: 200px; background: #1a1a1a; border-right: 1px solid #333;
@@ -30,9 +30,7 @@
         }
         .btn.active { background: #3b82f6; border-color: #3b82f6; }
         #main { flex: 1; position: relative; background: #000; }
-        #gallery {
-            padding: 16px; overflow-y: auto; height: 100%;
-        }
+        #gallery { padding: 16px; overflow-y: auto; height: 100%; }
         #title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
         .net-grid {
             display: grid;
@@ -71,7 +69,7 @@
             <p class="sub">點圖進入放大版拼組</p>
 
             <h2>柱體</h2>
-            <button class="btn" data-type="prism" data-sides="4">四角柱</button>
+            <button class="btn active" data-type="prism" data-sides="4">四角柱</button>
             <button class="btn" data-type="prism" data-sides="3">三角柱</button>
             <button class="btn" data-type="prism" data-sides="5">五角柱</button>
             <button class="btn" data-type="prism" data-sides="6">六角柱</button>
@@ -83,7 +81,7 @@
 
         <div id="main">
             <div id="gallery">
-                <div id="title">請選擇形體</div>
+                <div id="title">四角柱的展開圖（點圖進入放大版）</div>
                 <div id="net-grid" class="net-grid"></div>
             </div>
 
@@ -113,34 +111,15 @@
             { name: '11', blocks: [[0,0],[1,0],[2,0],[1,1],[1,2],[2,-1]] }
         ];
 
-        let currentNet = null;
         let foldStep = 0;
         const maxSteps = 6;
-
-        // Gallery mini scenes
-        function createMiniScene(canvas) {
-            const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x000000);
-            const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 20);
-            camera.position.set(0, 0, 8);
-            camera.lookAt(0, 0, 0);
-            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-            setTimeout(() => {
-                const w = canvas.clientWidth || 180;
-                const h = canvas.clientHeight || 140;
-                renderer.setSize(w, h);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                renderer.render(scene, camera);
-            }, 80);
-            return { scene, camera, renderer };
-        }
 
         function createSquare(size = 0.85) {
             const geo = new THREE.PlaneGeometry(size, size);
             const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
             const mesh = new THREE.Mesh(geo, mat);
             const edges = new THREE.EdgesGeometry(geo);
-            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000 }));
+            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x222222 }));
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
@@ -150,12 +129,9 @@
         function buildNet(blocks) {
             const group = new THREE.Group();
             const size = 0.85;
-            blocks.forEach(([x, y], idx) => {
+            blocks.forEach(([x, y]) => {
                 const sq = createSquare(size);
                 sq.position.set(x * size, y * size, 0);
-                sq.userData.origPos = sq.position.clone();
-                sq.userData.origRot = new THREE.Euler(0, 0, 0);
-                sq.userData.index = idx;
                 group.add(sq);
             });
             const box = new THREE.Box3().setFromObject(group);
@@ -167,18 +143,38 @@
         function renderGallery() {
             const grid = document.getElementById('net-grid');
             grid.innerHTML = '';
-            document.getElementById('title').textContent = '四角柱的展開圖（點圖進入放大版）';
 
-            squarePrismNets.forEach((n, idx) => {
+            squarePrismNets.forEach((n) => {
                 const card = document.createElement('div');
                 card.className = 'net-card';
-                card.innerHTML = `<h3>${n}`;
+                card.innerHTML = `<h3>${n.name}</h3><canvas class="net-canvas"></canvas>`;
+                grid.appendChild(card);
+
                 const canvas = card.querySelector('canvas');
-                const { scene } = createMiniScene(canvas);
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x000000);
+                const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 20);
+                camera.position.set(0, 0, 8);
+                camera.lookAt(0, 0, 0);
+                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+
                 const group = buildNet(n.blocks);
                 scene.add(group);
-                card.onclick = () => openLarge(n, idx);
-                grid.appendChild(card);
+
+                function draw() {
+                    const w = canvas.clientWidth || 180;
+                    const h = canvas.clientHeight || 140;
+                    renderer.setSize(w, h);
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                    renderer.render(scene, camera);
+                }
+
+                // 多次嘗試確保渲染
+                setTimeout(draw, 50);
+                setTimeout(draw, 200);
+                setTimeout(draw, 500);
+
+                card.onclick = () => openLarge(n);
             });
         }
 
@@ -194,8 +190,6 @@
 
         const largeControls = new OrbitControls(largeCamera, largeCanvas);
         largeControls.enableDamping = true;
-        largeControls.minPolarAngle = 0;
-        largeControls.maxPolarAngle = Math.PI;
 
         let largeGroup = null;
 
@@ -208,8 +202,7 @@
         }
         window.addEventListener('resize', resizeLarge);
 
-        function openLarge(net, idx) {
-            currentNet = net;
+        function openLarge(net) {
             foldStep = 0;
             document.getElementById('gallery').style.display = 'none';
             document.getElementById('large-view').classList.add('active');
@@ -218,11 +211,13 @@
             largeGroup = buildNet(net.blocks);
             largeScene.add(largeGroup);
 
-            resizeLarge();
-            largeControls.reset();
-            largeCamera.position.set(0, 0, 8);
-            largeControls.target.set(0, 0, 0);
-            largeControls.update();
+            setTimeout(() => {
+                resizeLarge();
+                largeControls.reset();
+                largeCamera.position.set(0, 0, 8);
+                largeControls.target.set(0, 0, 0);
+                largeControls.update();
+            }, 50);
         }
 
         function foldOneStep() {
@@ -230,9 +225,9 @@
             foldStep++;
             const t = foldStep / maxSteps;
             largeGroup.children.forEach((child, i) => {
-                if (i === 0) return; // 保留底
-                child.rotation.x = -Math.PI / 2 * t * (0.6 + i * 0.05);
-                child.position.z = Math.sin(t * Math.PI) * 0.3 * i;
+                if (i === 0) return;
+                child.rotation.x = -Math.PI / 2 * t * 0.8;
+                child.position.z = t * 0.4 * (i % 3);
             });
         }
 
@@ -242,19 +237,15 @@
             const t = foldStep / maxSteps;
             largeGroup.children.forEach((child, i) => {
                 if (i === 0) return;
-                child.rotation.x = -Math.PI / 2 * t * (0.6 + i * 0.05);
-                child.position.z = Math.sin(t * Math.PI) * 0.3 * i;
+                child.rotation.x = -Math.PI / 2 * t * 0.8;
+                child.position.z = t * 0.4 * (i % 3);
             });
         }
 
         largeCanvas.addEventListener('contextmenu', e => e.preventDefault());
-
         largeCanvas.addEventListener('pointerdown', (e) => {
-            if (e.button === 0) { // 左鍵
-                foldOneStep();
-            } else if (e.button === 2) { // 右鍵
-                undoOneStep();
-            }
+            if (e.button === 0) foldOneStep();
+            else if (e.button === 2) undoOneStep();
         });
 
         document.getElementById('back-btn').onclick = () => {
@@ -270,7 +261,6 @@
         animate();
 
         // Init
-        document.querySelector('[data-sides="4"][data-type="prism"]').classList.add('active');
         renderGallery();
 
         document.querySelectorAll('.btn').forEach(btn => {
