@@ -87,13 +87,13 @@
                 <button id="next-btn">下一步摺</button>
                 <div class="step-list" id="step-list">
                     <div data-s="0">1. 1 沿與 2 共同邊往上摺 90°</div>
-                    <div data-s="1">2. 5 沿與 2 共同邊往上摺 90°</div>
-                    <div data-s="2">3. 6 沿與 2 共同邊往上摺 90°</div>
+                    <div data-s="1">2. 5 沿與 2 共同邊往另一方向摺 90°</div>
+                    <div data-s="2">3. 6 沿與 2 共同邊往另一方向摺 90°</div>
                     <div data-s="3">4. 3 沿與 2 共同邊往上摺 90°</div>
                     <div data-s="4">5. 4 沿與 3 共同邊往上摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「下一步摺」沿共同邊往上摺起來</div>
+                <div id="hint">點擊「下一步摺」沿共同邊摺起來</div>
             </div>
         </div>
     </div>
@@ -271,11 +271,11 @@
             return root;
         }
 
-        // 樞紐偏移改為往上摺起（z 方向）
+        // 5 和 6 方向反轉
         const foldSteps = [
             { face: '1', axis: 'y', angle: Math.PI / 2, pivot: { x: 0.5, y: 0 } },
-            { face: '5', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: -0.5 } },
-            { face: '6', axis: 'x', angle: Math.PI / 2, pivot: { x: 0, y: 0.5 } },
+            { face: '5', axis: 'x', angle: Math.PI / 2, pivot: { x: 0, y: -0.5 } },   // 反方向
+            { face: '6', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: 0.5 } },  // 反方向
             { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 } },
             { face: '4', axis: 'y', angle: Math.PI / 2, pivot: { x: -0.5, y: 0 } }
         ];
@@ -294,7 +294,6 @@
                 updateStepList();
 
                 const size = foldGroup.userData.size;
-                // 樞紐在共同邊中點
                 const pivot = new THREE.Vector3(
                     face.position.x + pivotRel.x * size,
                     face.position.y + pivotRel.y * size,
@@ -310,7 +309,6 @@
                     const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
                     const ang = startAngle + (targetAngle - startAngle) * ease;
 
-                    // 繞共同邊旋轉，讓面往上摺起
                     const offset = startPos.clone().sub(pivot);
                     const rotAxis = axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
                     offset.applyAxisAngle(rotAxis, ang - startAngle);
