@@ -99,7 +99,7 @@
                     <div data-s="4">5. 4 往另一方向摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「上一步」會有動畫回到前一步（3 和 4 保持連接）</div>
+                <div id="hint">點擊「上一步」，4 保持附著 3 動畫還原</div>
             </div>
         </div>
     </div>
@@ -309,58 +309,20 @@
             history.push(state);
         }
 
-        function animateToState(targetState, duration = 900) {
+        function animateLocalRotation(face, axis, targetAngle, duration = 900) {
             return new Promise(resolve => {
                 isAnimating = true;
                 updateStepList();
-
-                const faces = foldGroup.userData.faces;
-
-                // 保持 3-4 連接：如果 4 是 3 的子物件，先記錄相對位置
-                const face3 = faces['3'];
-                const face4 = faces['4'];
-                const wasAttached = face4.parent === face3;
-
-                if (wasAttached) {
-                    // 暫時拔回以計算世界位置，再重新附著
-                    const worldPos4 = new THREE.Vector3();
-                    const worldQuat4 = new THREE.Quaternion();
-                    face4.getWorldPosition(worldPos4);
-                    face4.getWorldQuaternion(worldQuat4);
-                    foldGroup.attach(face4);
-                    face4.position.copy(worldPos4);
-                    face4.quaternion.copy(worldQuat4);
-                }
-
-                const start = {};
-                Object.keys(faces).forEach(k => {
-                    start[k] = {
-                        position: faces[k].position.clone(),
-                        rotation: faces[k].rotation.clone()
-                    };
-                });
-
+                const start = face.rotation[axis];
                 const startTime = performance.now();
 
                 function tick(now) {
                     const t = Math.min((now - startTime) / duration, 1);
                     const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-
-                    Object.keys(faces).forEach(k => {
-                        const f = faces[k];
-                        f.position.lerpVectors(start[k].position, targetState[k].position, ease);
-                        f.rotation.x = start[k].rotation.x + (targetState[k].rotation.x - start[k].rotation.x) * ease;
-                        f.rotation.y = start[k].rotation.y + (targetState[k].rotation.y - start[k].rotation.y) * ease;
-                        f.rotation.z = start[k].rotation.z + (targetState[k].rotation.z - start[k].rotation.z) * ease;
-                    });
-
+                    face.rotation[axis] = start + (targetAngle - start) * ease;
                     if (t < 1) {
                         requestAnimationFrame(tick);
                     } else {
-                        // 動畫結束後，如果之前是附著的，再把 4 附回 3
-                        if (wasAttached) {
-                            face3.attach(face4);
-                        }
                         isAnimating = false;
                         updateStepList();
                         resolve();
@@ -431,8 +393,29 @@
 
         async function doPrev() {
             if (currentStep <= 0 || isAnimating || history.length === 0) return;
-            const targetState = history.pop();
-            await animateToState(targetState);
+
+            const faces = foldGroup.userData.faces;
+            const face4 = faces['4'];
+            const face3 = faces['3'];
+
+            // 如果正在從第 5 步回到第 4 步，4 仍附著 3，只動畫局部旋轉
+            if (currentStep === 5 && face4.parent === face3) {
+                history.pop(); // 丟掉這步的狀態
+                const targetAngle = face4.rotation.y + Math.PI / 2; // 反向旋轉回去
+                await animateLocalRotation(face4, 'y', targetAngle);
+            } else {
+                // 其他步驟用原本還原
+                const targetState = history.pop();
+                Object.keys(faces).forEach(k => {
+                    const f = faces[k];
+                    if (f.parent !== foldGroup) foldGroup.attach(f);
+                });
+                Object.keys(targetState).forEach(k => {
+                    faces[k].position.copy(targetState[k].position);
+                    faces[k].rotation.copy(targetState[k].rotation);
+                });
+            }
+
             currentStep--;
             updateStepList();
         }
