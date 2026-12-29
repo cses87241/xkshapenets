@@ -86,14 +86,14 @@
                 <button id="back-btn">← 回到列表</button>
                 <button id="next-btn">下一步摺</button>
                 <div class="step-list" id="step-list">
-                    <div data-s="0">1. 藍線固定，1 往 2 摺</div>
-                    <div data-s="1">2. 紅線固定，5 往 2 摺</div>
-                    <div data-s="2">3. 綠線固定，6 往 2 摺</div>
-                    <div data-s="3">4. 黃線固定，3 往 2 摺</div>
-                    <div data-s="4">5. 橘線固定，4 往 3 摺</div>
+                    <div data-s="0">1. 藍線為軸心，1 往 2 摺</div>
+                    <div data-s="1">2. 紅線為軸心，5 往 2 摺</div>
+                    <div data-s="2">3. 綠線為軸心，6 往 2 摺</div>
+                    <div data-s="3">4. 黃線為軸心，3 往 2 摺</div>
+                    <div data-s="4">5. 橘線為軸心，4 往 3 摺</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「下一步摺」會有動畫沿固定邊摺起來</div>
+                <div id="hint">點擊「下一步摺」以線為軸心摺起來</div>
             </div>
         </div>
     </div>
@@ -269,13 +269,13 @@
             return group;
         }
 
-        // 依照固定邊的旋轉方向
+        // 以實際邊為軸心的摺法
         const foldSteps = [
-            { face: '1', axis: 'y', angle: Math.PI/2 },      // 藍線固定，1 往 2
-            { face: '5', axis: 'x', angle: -Math.PI/2 },     // 紅線固定，5 往 2
-            { face: '6', axis: 'x', angle: Math.PI/2 },      // 綠線固定，6 往 2
-            { face: '3', axis: 'y', angle: -Math.PI/2 },     // 黃線固定，3 往 2
-            { face: '4', axis: 'y', angle: Math.PI/2 }       // 橘線固定，4 往 3
+            { face: '1', axis: 'y', angle: Math.PI/2, pivotOffset: { x: 0.7, y: 0, z: 0 } },
+            { face: '5', axis: 'x', angle: -Math.PI/2, pivotOffset: { x: 0, y: -0.7, z: 0 } },
+            { face: '6', axis: 'x', angle: Math.PI/2, pivotOffset: { x: 0, y: 0.7, z: 0 } },
+            { face: '3', axis: 'y', angle: -Math.PI/2, pivotOffset: { x: -0.7, y: 0, z: 0 } },
+            { face: '4', axis: 'y', angle: Math.PI/2, pivotOffset: { x: -0.7, y: 0, z: 0 } }
         ];
 
         function updateStepList() {
@@ -286,17 +286,37 @@
             document.getElementById('next-btn').disabled = currentStep >= foldSteps.length || isAnimating;
         }
 
-        function animateFold(face, axis, targetAngle, duration = 900) {
+        function animateFoldAroundPivot(face, axis, targetAngle, pivotOffset, duration = 900) {
             return new Promise(resolve => {
                 isAnimating = true;
                 updateStepList();
-                const start = face.rotation[axis];
+
+                const size = foldGroup.userData.size;
+                const pivot = new THREE.Vector3(
+                    face.position.x + pivotOffset.x * size,
+                    face.position.y + pivotOffset.y * size,
+                    face.position.z + pivotOffset.z * size
+                );
+
+                const startRot = face.rotation[axis];
+                const startPos = face.position.clone();
                 const startTime = performance.now();
 
                 function tick(now) {
                     const t = Math.min((now - startTime) / duration, 1);
                     const ease = t < 0.5 ? 2*t*t : -1 + (4 - 2*t)*t;
-                    face.rotation[axis] = start + (targetAngle - start) * ease;
+                    const currentAngle = startRot + (targetAngle - startRot) * ease;
+
+                    // 繞軸旋轉
+                    face.position.copy(startPos);
+                    face.position.sub(pivot);
+                    face.rotation[axis] = currentAngle;
+                    face.position.applyAxisAngle(
+                        axis === 'y' ? new THREE.Vector3(0,1,0) : new THREE.Vector3(1,0,0),
+                        currentAngle - startRot
+                    );
+                    face.position.add(pivot);
+
                     if (t < 1) {
                         requestAnimationFrame(tick);
                     } else {
@@ -314,7 +334,7 @@
             const s = foldSteps[currentStep];
             const face = foldGroup.userData.faces[s.face];
             const target = face.rotation[s.axis] + s.angle;
-            await animateFold(face, s.axis, target);
+            await animateFoldAroundPivot(face, s.axis, target, s.pivotOffset);
             currentStep++;
             updateStepList();
         }
