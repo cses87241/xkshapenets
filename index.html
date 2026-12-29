@@ -47,12 +47,17 @@
             background: #333; color: white; border: none; padding: 8px 14px;
             border-radius: 8px; cursor: pointer;
         }
+        #prev-btn {
+            position: absolute; top: 12px; right: 140px; z-index: 10;
+            background: #555; color: white; border: none; padding: 8px 16px;
+            border-radius: 8px; cursor: pointer;
+        }
         #next-btn {
             position: absolute; top: 12px; right: 12px; z-index: 10;
             background: #3b82f6; color: white; border: none; padding: 8px 16px;
             border-radius: 8px; cursor: pointer;
         }
-        #next-btn:disabled { background: #555; cursor: not-allowed; }
+        #prev-btn:disabled, #next-btn:disabled { background: #444; cursor: not-allowed; }
         #hint {
             position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
             background: rgba(0,0,0,0.7); padding: 6px 14px; border-radius: 8px;
@@ -84,6 +89,7 @@
 
             <div id="fold-view">
                 <button id="back-btn">← 回到列表</button>
+                <button id="prev-btn">上一步</button>
                 <button id="next-btn">下一步摺</button>
                 <div class="step-list" id="step-list">
                     <div data-s="0">1. 1 沿與 2 共同邊往上摺 90°</div>
@@ -93,7 +99,7 @@
                     <div data-s="4">5. 4 往另一方向摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「下一步摺」，4 和 3 保持連接</div>
+                <div id="hint">點擊「上一步」回到前一步｜「下一步摺」繼續</div>
             </div>
         </div>
     </div>
@@ -194,6 +200,7 @@
         let foldGroup = null;
         let currentStep = 0;
         let isAnimating = false;
+        const history = [];
 
         function resizeFold() {
             const w = foldCanvas.clientWidth;
@@ -214,6 +221,7 @@
 
             currentStep = 0;
             isAnimating = false;
+            history.length = 0;
             updateStepList();
             setTimeout(() => {
                 resizeFold();
@@ -271,13 +279,12 @@
             return root;
         }
 
-        // 順序對調：先摺 3（帶 4），再摺 4
         const foldSteps = [
             { face: '1', axis: 'y', angle: Math.PI / 2, pivot: { x: 0.5, y: 0 } },
             { face: '5', axis: 'x', angle: Math.PI / 2, pivot: { x: 0, y: -0.5 } },
             { face: '6', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: 0.5 } },
-            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 }, attach: '4' }, // 先摺 3，4 跟著
-            { face: '4', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 } }  // 再摺 4
+            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 }, attach: '4' },
+            { face: '4', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 } }
         ];
 
         function updateStepList() {
@@ -286,6 +293,31 @@
                 el.classList.toggle('done', i < currentStep);
             });
             document.getElementById('next-btn').disabled = currentStep >= foldSteps.length || isAnimating;
+            document.getElementById('prev-btn').disabled = currentStep <= 0 || isAnimating;
+        }
+
+        function saveState() {
+            const faces = foldGroup.userData.faces;
+            const state = {};
+            Object.keys(faces).forEach(k => {
+                const f = faces[k];
+                state[k] = {
+                    position: f.position.clone(),
+                    rotation: f.rotation.clone()
+                };
+            });
+            history.push(state);
+        }
+
+        function restoreState() {
+            if (history.length === 0) return;
+            const state = history.pop();
+            const faces = foldGroup.userData.faces;
+            Object.keys(state).forEach(k => {
+                const f = faces[k];
+                f.position.copy(state[k].position);
+                f.rotation.copy(state[k].rotation);
+            });
         }
 
         function animateFoldAroundEdge(face, axis, targetAngle, pivotRel, duration = 1000) {
@@ -329,6 +361,8 @@
 
         async function doNext() {
             if (currentStep >= foldSteps.length || isAnimating) return;
+            saveState();
+
             const s = foldSteps[currentStep];
             const faces = foldGroup.userData.faces;
 
@@ -345,7 +379,15 @@
             updateStepList();
         }
 
+        function doPrev() {
+            if (currentStep <= 0 || isAnimating) return;
+            restoreState();
+            currentStep--;
+            updateStepList();
+        }
+
         document.getElementById('next-btn').onclick = doNext;
+        document.getElementById('prev-btn').onclick = doPrev;
         document.getElementById('back-btn').onclick = () => {
             document.getElementById('fold-view').classList.remove('active');
             document.getElementById('gallery').style.display = 'block';
