@@ -89,8 +89,8 @@
                     <div data-s="0">1. 1 沿與 2 共同邊往上摺 90°</div>
                     <div data-s="1">2. 5 沿與 2 共同邊往上摺 90°</div>
                     <div data-s="2">3. 6 沿與 2 共同邊往上摺 90°</div>
-                    <div data-s="3">4. 4 往另一方向摺 90°</div>
-                    <div data-s="4">5. 3 往 2 摺（4 跟著動）</div>
+                    <div data-s="3">4. 3 往 2 摺（4 跟著動）</div>
+                    <div data-s="4">5. 4 往另一方向摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
                 <div id="hint">點擊「下一步摺」，4 和 3 保持連接</div>
@@ -271,13 +271,13 @@
             return root;
         }
 
-        // 4 方向反轉
+        // 順序對調：先摺 3（帶 4），再摺 4
         const foldSteps = [
             { face: '1', axis: 'y', angle: Math.PI / 2, pivot: { x: 0.5, y: 0 } },
             { face: '5', axis: 'x', angle: Math.PI / 2, pivot: { x: 0, y: -0.5 } },
             { face: '6', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: 0.5 } },
-            { face: '4', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 } }, // 反方向
-            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 }, attach: '4' }
+            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 }, attach: '4' }, // 先摺 3，4 跟著
+            { face: '4', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 } }  // 再摺 4
         ];
 
         function updateStepList() {
