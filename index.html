@@ -17,49 +17,83 @@
         body { font-family: system-ui, sans-serif; background: #111; color: white; }
         #app { display: flex; height: 100vh; }
         #sidebar {
-            width: 220px; background: #1a1a1a; border-right: 1px solid #333;
+            width: 200px; background: #1a1a1a; border-right: 1px solid #333;
             overflow-y: auto; padding: 12px; flex-shrink: 0;
         }
         #sidebar h1 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
         #sidebar .sub { font-size: 11px; color: #aaa; margin-bottom: 10px; }
-        .step {
-            font-size: 13px; padding: 8px; margin-bottom: 6px; background: #222;
-            border-radius: 6px; border-left: 4px solid #666;
+        #gallery { padding: 16px; overflow-y: auto; height: 100%; }
+        #title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+        .net-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
         }
-        .step.active { border-left-color: #3b82f6; background: #1e3a8a; }
-        .step.done { border-left-color: #22c55e; }
-        #main { flex: 1; position: relative; background: #000; }
-        #view { width: 100%; height: 100%; }
-        #hint {
-            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-            background: rgba(0,0,0,0.75); padding: 8px 16px; border-radius: 8px;
-            font-size: 14px; z-index: 10;
+        .net-card {
+            background: #111; border-radius: 8px; padding: 8px;
+            border: 1px solid #333; cursor: pointer;
+        }
+        .net-card:hover { border-color: #3b82f6; }
+        .net-card h3 { font-size: 12px; text-align: center; margin-bottom: 4px; color: #ccc; }
+        .net-canvas { width: 100%; height: 120px; background: #000; display: block; }
+
+        #fold-view {
+            display: none; position: absolute; inset: 0; background: #000;
+        }
+        #fold-view.active { display: block; }
+        #fold-canvas { width: 100%; height: 100%; display: block; }
+        #back-btn {
+            position: absolute; top: 12px; left: 12px; z-index: 10;
+            background: #333; color: white; border: none; padding: 8px 14px;
+            border-radius: 8px; cursor: pointer;
         }
         #next-btn {
-            position: absolute; top: 16px; right: 16px; z-index: 10;
-            background: #3b82f6; color: white; border: none; padding: 10px 18px;
-            border-radius: 8px; cursor: pointer; font-size: 14px;
+            position: absolute; top: 12px; right: 12px; z-index: 10;
+            background: #3b82f6; color: white; border: none; padding: 8px 16px;
+            border-radius: 8px; cursor: pointer;
         }
-        #next-btn:disabled { background: #555; cursor: not-allowed; }
+        #hint {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.7); padding: 6px 14px; border-radius: 8px;
+            font-size: 13px; z-index: 10;
+        }
+        .step-list {
+            position: absolute; top: 60px; left: 12px; z-index: 10;
+            background: rgba(0,0,0,0.6); padding: 10px; border-radius: 8px;
+            font-size: 13px;
+        }
+        .step-list div { margin: 4px 0; }
+        .step-list .active { color: #60a5fa; font-weight: bold; }
+        .step-list .done { color: #4ade80; }
     </style>
 </head>
 <body>
     <div id="app">
         <div id="sidebar">
-            <h1>十字展開圖摺紙</h1>
-            <p class="sub">依照順序沿顏色邊摺成立體</p>
-
-            <div class="step" data-step="0">1. 1 沿藍線摺</div>
-            <div class="step" data-step="1">2. 5 沿紅線摺</div>
-            <div class="step" data-step="2">3. 6 沿綠線摺</div>
-            <div class="step" data-step="3">4. 3 沿黃線摺</div>
-            <div class="step" data-step="4">5. 4 沿橘線摺</div>
+            <h1>幾何形體展開圖</h1>
+            <p class="sub">點擊十字展開圖進入依序摺紙</p>
+            <button id="show-gallery" style="width:100%;padding:8px;background:#333;color:white;border:none;border-radius:6px;cursor:pointer;margin-top:8px;">回到展開圖列表</button>
         </div>
 
-        <div id="main">
-            <canvas id="view"></canvas>
-            <button id="next-btn">下一步摺</button>
-            <div id="hint">點擊「下一步摺」依序摺紙｜滾輪縮放｜拖曳旋轉</div>
+        <div id="main" style="flex:1;position:relative;">
+            <div id="gallery">
+                <div id="title">四角柱的 11 種展開圖（點擊十字式進入摺紙）</div>
+                <div id="net-grid" class="net-grid"></div>
+            </div>
+
+            <div id="fold-view">
+                <button id="back-btn">← 回到列表</button>
+                <button id="next-btn">下一步摺</button>
+                <div class="step-list" id="step-list">
+                    <div data-s="0">1. 1 沿藍線摺</div>
+                    <div data-s="1">2. 5 沿紅線摺</div>
+                    <div data-s="2">3. 6 沿綠線摺</div>
+                    <div data-s="3">4. 3 沿黃線摺</div>
+                    <div data-s="4">5. 4 沿橘線摺</div>
+                </div>
+                <canvas id="fold-canvas"></canvas>
+                <div id="hint">點擊「下一步摺」依序摺紙</div>
+            </div>
         </div>
     </div>
 
@@ -67,138 +101,215 @@
         import * as THREE from 'three';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-        const canvas = document.getElementById('view');
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x111111);
+        const squarePrismNets = [
+            { name: '1 十字式', blocks: [[0,0],[1,0],[2,0],[3,0],[1,1],[1,-1]], isCross: true },
+            { name: '2', blocks: [[0,0],[1,0],[2,0],[3,0],[0,1],[3,-1]] },
+            { name: '3', blocks: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,-1]] },
+            { name: '4', blocks: [[0,0],[1,0],[2,0],[1,1],[1,2],[0,-1]] },
+            { name: '5', blocks: [[0,0],[1,0],[2,0],[3,0],[1,1],[2,-1]] },
+            { name: '6', blocks: [[0,0],[1,0],[2,0],[1,1],[2,1],[0,-1]] },
+            { name: '7', blocks: [[0,0],[1,0],[2,0],[0,1],[2,1],[1,-1]] },
+            { name: '8', blocks: [[0,0],[1,0],[0,1],[1,1],[2,1],[1,-1]] },
+            { name: '9', blocks: [[0,0],[1,0],[2,0],[1,1],[0,1],[2,-1]] },
+            { name: '10', blocks: [[0,0],[1,0],[2,0],[3,0],[0,1],[1,-1]] },
+            { name: '11', blocks: [[0,0],[1,0],[2,0],[1,1],[1,2],[2,-1]] }
+        ];
 
-        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-        camera.position.set(0, 0, 12);
-
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-
-        const controls = new OrbitControls(camera, canvas);
-        controls.enableDamping = true;
-
-        function resize() {
-            const w = canvas.clientWidth;
-            const h = canvas.clientHeight;
-            camera.aspect = w / h;
-            camera.updateProjectionMatrix();
-            renderer.setSize(w, h);
-        }
-        window.addEventListener('resize', resize);
-        resize();
-
-        const size = 1.6;
-        const half = size / 2;
-
-        function makeFace(label, color = 0xffffff) {
+        function createSquare(size = 0.7) {
             const geo = new THREE.PlaneGeometry(size, size);
-            const mat = new THREE.MeshBasicMaterial({
-                color: color,
-                side: THREE.DoubleSide,
-                transparent: true,
-                opacity: 0.95
-            });
+            const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
             const mesh = new THREE.Mesh(geo, mat);
             const edges = new THREE.EdgesGeometry(geo);
-            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111111 }));
+            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111 }));
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
-
-            // 數字標籤
-            const canvas2 = document.createElement('canvas');
-            canvas2.width = 128;
-            canvas2.height = 128;
-            const ctx = canvas2.getContext('2d');
-            ctx.fillStyle = '#333';
-            ctx.font = 'bold 64px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(label, 64, 64);
-            const tex = new THREE.CanvasTexture(canvas2);
-            const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-            const labelMesh = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.5, size * 0.5), labelMat);
-            labelMesh.position.z = 0.01;
-            g.add(labelMesh);
-
             return g;
         }
 
-        // 建立十字展開圖（1-2-3-4 橫排，5 在 2 上，6 在 2 下）
-        const root = new THREE.Group();
+        function buildNet(blocks) {
+            const group = new THREE.Group();
+            const size = 0.7;
+            blocks.forEach(([x, y]) => {
+                const sq = createSquare(size);
+                sq.position.set(x * size, y * size, 0);
+                group.add(sq);
+            });
+            const box = new THREE.Box3().setFromObject(group);
+            const center = box.getCenter(new THREE.Vector3());
+            group.position.sub(center);
+            return group;
+        }
 
-        const faces = {};
-        const labels = ['1','2','3','4','5','6'];
-        labels.forEach(l => {
-            faces[l] = makeFace(l);
-        });
+        function renderGallery() {
+            const grid = document.getElementById('net-grid');
+            grid.innerHTML = '';
 
-        // 位置
-        faces['1'].position.set(-size * 1.5, 0, 0);
-        faces['2'].position.set(-size * 0.5, 0, 0);
-        faces['3'].position.set(size * 0.5, 0, 0);
-        faces['4'].position.set(size * 1.5, 0, 0);
-        faces['5'].position.set(-size * 0.5, size, 0);
-        faces['6'].position.set(-size * 0.5, -size, 0);
+            squarePrismNets.forEach((n) => {
+                const card = document.createElement('div');
+                card.className = 'net-card';
+                card.innerHTML = `<h3>${n.name}</h3><canvas class="net-canvas"></canvas>`;
+                grid.appendChild(card);
 
-        Object.values(faces).forEach(f => root.add(f));
+                const canvas = card.querySelector('canvas');
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x000000);
+                const camera = new THREE.OrthographicCamera(-3, 3, 2.2, -2.2, 0.1, 20);
+                camera.position.set(0, 0, 8);
+                camera.lookAt(0, 0, 0);
+                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 
-        // 居中
-        const box = new THREE.Box3().setFromObject(root);
-        const center = box.getCenter(new THREE.Vector3());
-        root.position.sub(center);
-        scene.add(root);
+                const group = buildNet(n.blocks);
+                scene.add(group);
 
-        // 摺紙步驟
-        const steps = [
-            { face: '1', axis: 'y', angle: Math.PI / 2, pivot: new THREE.Vector3(-size, 0, 0) },
-            { face: '5', axis: 'x', angle: -Math.PI / 2, pivot: new THREE.Vector3(-size * 0.5, size * 0.5, 0) },
-            { face: '6', axis: 'x', angle: Math.PI / 2, pivot: new THREE.Vector3(-size * 0.5, -size * 0.5, 0) },
-            { face: '3', axis: 'y', angle: Math.PI / 2, pivot: new THREE.Vector3(0, 0, 0) },
-            { face: '4', axis: 'y', angle: Math.PI / 2, pivot: new THREE.Vector3(size, 0, 0) }
-        ];
+                function draw() {
+                    const w = canvas.clientWidth || 160;
+                    const h = canvas.clientHeight || 120;
+                    renderer.setSize(w, h);
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                    renderer.render(scene, camera);
+                }
+                setTimeout(draw, 50);
+                setTimeout(draw, 200);
+                setTimeout(draw, 500);
 
+                card.onclick = () => {
+                    if (n.isCross) openFoldView();
+                    else alert('此展開圖暫時沒有依序摺紙功能');
+                };
+            });
+        }
+
+        // Fold view
+        const foldCanvas = document.getElementById('fold-canvas');
+        const foldScene = new THREE.Scene();
+        foldScene.background = new THREE.Color(0x111111);
+        const foldCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+        foldCamera.position.set(0, 0, 10);
+        const foldRenderer = new THREE.WebGLRenderer({ canvas: foldCanvas, antialias: true });
+        foldRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        const foldControls = new OrbitControls(foldCamera, foldCanvas);
+        foldControls.enableDamping = true;
+
+        let foldGroup = null;
         let currentStep = 0;
 
-        function updateSteps() {
-            document.querySelectorAll('.step').forEach((el, i) => {
+        function resizeFold() {
+            const w = foldCanvas.clientWidth;
+            const h = foldCanvas.clientHeight;
+            foldCamera.aspect = w / h;
+            foldCamera.updateProjectionMatrix();
+            foldRenderer.setSize(w, h);
+        }
+        window.addEventListener('resize', resizeFold);
+
+        function openFoldView() {
+            document.getElementById('gallery').style.display = 'none';
+            document.getElementById('fold-view').classList.add('active');
+
+            if (foldGroup) foldScene.remove(foldGroup);
+            foldGroup = buildCrossNet();
+            foldScene.add(foldGroup);
+
+            currentStep = 0;
+            updateStepList();
+            setTimeout(() => {
+                resizeFold();
+                foldControls.reset();
+                foldCamera.position.set(0, 0, 8);
+                foldControls.target.set(0, 0, 0);
+                foldControls.update();
+            }, 50);
+        }
+
+        function buildCrossNet() {
+            const group = new THREE.Group();
+            const size = 1.4;
+            const faces = {};
+
+            function makeLabeled(label) {
+                const g = createSquare(size);
+                const c = document.createElement('canvas');
+                c.width = 128; c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#222';
+                ctx.font = 'bold 60px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, 64, 64);
+                const tex = new THREE.CanvasTexture(c);
+                const lm = new THREE.Mesh(new THREE.PlaneGeometry(size*0.4, size*0.4), new THREE.MeshBasicMaterial({map: tex, transparent: true}));
+                lm.position.z = 0.01;
+                g.add(lm);
+                return g;
+            }
+
+            faces['1'] = makeLabeled('1');
+            faces['2'] = makeLabeled('2');
+            faces['3'] = makeLabeled('3');
+            faces['4'] = makeLabeled('4');
+            faces['5'] = makeLabeled('5');
+            faces['6'] = makeLabeled('6');
+
+            faces['1'].position.set(-size*1.5, 0, 0);
+            faces['2'].position.set(-size*0.5, 0, 0);
+            faces['3'].position.set(size*0.5, 0, 0);
+            faces['4'].position.set(size*1.5, 0, 0);
+            faces['5'].position.set(-size*0.5, size, 0);
+            faces['6'].position.set(-size*0.5, -size, 0);
+
+            Object.values(faces).forEach(f => group.add(f));
+            const box = new THREE.Box3().setFromObject(group);
+            const center = box.getCenter(new THREE.Vector3());
+            group.position.sub(center);
+            group.userData.faces = faces;
+            return group;
+        }
+
+        const foldSteps = [
+            { face: '1', rot: { y: Math.PI/2 } },
+            { face: '5', rot: { x: -Math.PI/2 } },
+            { face: '6', rot: { x: Math.PI/2 } },
+            { face: '3', rot: { y: Math.PI/2 } },
+            { face: '4', rot: { y: Math.PI/2 } }
+        ];
+
+        function updateStepList() {
+            document.querySelectorAll('#step-list div').forEach((el, i) => {
                 el.classList.toggle('active', i === currentStep);
                 el.classList.toggle('done', i < currentStep);
             });
-            document.getElementById('next-btn').disabled = currentStep >= steps.length;
+            document.getElementById('next-btn').disabled = currentStep >= foldSteps.length;
         }
 
-        function doNextFold() {
-            if (currentStep >= steps.length) return;
-            const s = steps[currentStep];
-            const face = faces[s.face];
-
-            // 簡單旋轉（以 pivot 為中心）
-            const pivot = s.pivot.clone();
-            face.position.sub(pivot);
-            if (s.axis === 'y') face.rotation.y += s.angle;
-            else face.rotation.x += s.angle;
-            face.position.add(pivot);
-
+        function doNext() {
+            if (currentStep >= foldSteps.length) return;
+            const s = foldSteps[currentStep];
+            const face = foldGroup.userData.faces[s.face];
+            if (s.rot.y) face.rotation.y += s.rot.y;
+            if (s.rot.x) face.rotation.x += s.rot.x;
             currentStep++;
-            updateSteps();
+            updateStepList();
         }
 
-        document.getElementById('next-btn').onclick = doNextFold;
+        document.getElementById('next-btn').onclick = doNext;
+        document.getElementById('back-btn').onclick = () => {
+            document.getElementById('fold-view').classList.remove('active');
+            document.getElementById('gallery').style.display = 'block';
+        };
+        document.getElementById('show-gallery').onclick = () => {
+            document.getElementById('fold-view').classList.remove('active');
+            document.getElementById('gallery').style.display = 'block';
+        };
 
         function animate() {
             requestAnimationFrame(animate);
-            controls.update();
-            renderer.render(scene, camera);
+            foldControls.update();
+            foldRenderer.render(foldScene, foldCamera);
         }
         animate();
 
-        updateSteps();
+        renderGallery();
     </script>
 </body>
 </html>
