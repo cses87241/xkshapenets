@@ -88,7 +88,7 @@
             <div id="large-view">
                 <button id="back-btn">← 回到展開圖列表</button>
                 <canvas id="large-canvas"></canvas>
-                <div id="hint">點擊方格邊線：沿共用邊摺 90°（保持連接）｜右鍵：展開</div>
+                <div id="hint">點擊邊線：沿共用邊摺 90°（連接面會跟著動）｜右鍵：展開</div>
             </div>
         </div>
     </div>
@@ -120,17 +120,16 @@
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
-            g.userData.isSquare = true;
             return g;
         }
 
         function buildNet(blocks) {
             const root = new THREE.Group();
             const size = 0.85;
-            const pivots = {};
+            const hinges = {};
 
             blocks.forEach(([x, y]) => {
-                const hinge = new THREE.Group(); // 樞紐
+                const hinge = new THREE.Group();
                 const square = createSquare(size);
                 square.position.set(size / 2, size / 2, 0);
                 hinge.add(square);
@@ -140,18 +139,17 @@
                 hinge.userData.gy = y;
                 hinge.userData.folded = false;
                 root.add(hinge);
-                pivots[`${x},${y}`] = hinge;
+                hinges[`${x},${y}`] = hinge;
             });
 
-            // 記錄相鄰
-            Object.values(pivots).forEach(hinge => {
-                const x = hinge.userData.gx;
-                const y = hinge.userData.gy;
-                hinge.userData.neighbors = {
-                    right: pivots[`${x+1},${y}`] || null,
-                    left: pivots[`${x-1},${y}`] || null,
-                    up: pivots[`${x},${y+1}`] || null,
-                    down: pivots[`${x},${y-1}`] || null
+            Object.values(hinges).forEach(h => {
+                const x = h.userData.gx;
+                const y = h.userData.gy;
+                h.userData.neighbors = {
+                    right: hinges[`${x+1},${y}`] || null,
+                    left: hinges[`${x-1},${y}`] || null,
+                    up: hinges[`${x},${y+1}`] || null,
+                    down: hinges[`${x},${y-1}`] || null
                 };
             });
 
@@ -237,32 +235,43 @@
             }, 50);
         }
 
-        function foldHinge(hinge, dir) {
-            const size = 0.85;
-            // 將 hinge 移到共用邊位置並旋轉，保持連接
-            if (dir === 'right') {
-                hinge.position.x += size;
-                hinge.rotation.y = Math.PI / 2;
-            } else if (dir === 'left') {
-                hinge.rotation.y = -Math.PI / 2;
-            } else if (dir === 'up') {
-                hinge.position.y += size;
-                hinge.rotation.x = -Math.PI / 2;
-            } else if (dir === 'down') {
-                hinge.rotation.x = Math.PI / 2;
+        // 收集連接的面（簡化版：摺時一起旋轉相鄰已摺或連接的面）
+        function getConnectedChain(hinge, dir) {
+            const chain = [hinge];
+            let current = hinge;
+            let opposite = { right: 'left', left: 'right', up: 'down', down: 'up' }[dir];
+            while (current.userData.neighbors[opposite]) {
+                current = current.userData.neighbors[opposite];
+                chain.push(current);
             }
-            hinge.userData.folded = true;
-            hinge.userData.dir = dir;
+            return chain;
         }
 
-        function unfoldHinge(hinge) {
+        function foldChain(hinge, dir) {
             const size = 0.85;
-            hinge.rotation.set(0, 0, 0);
-            hinge.position.set(hinge.userData.gx * size, hinge.userData.gy * size, 0);
+            const chain = getConnectedChain(hinge, dir);
+
+            chain.forEach((h, i) => {
+                if (dir === 'right' || dir === 'left') {
+                    h.rotation.y = (dir === 'right' ? 1 : -1) * Math.PI / 2;
+                } else {
+                    h.rotation.x = (dir === 'up' ? -1 : 1) * Math.PI / 2;
+                }
+                h.userData.folded = true;
+            });
+        }
+
+        function unfoldChain(hinge) {
+            const size = 0.85;
+            // 簡單展開所有
+            largeGroup.children.forEach(h => {
+                h.rotation.set(0, 0, 0);
+                h.position.set(h.userData.gx * size, h.userData.gy * size, 0);
+                h.userData.folded = false;
+            });
             const box = new THREE.Box3().setFromObject(largeGroup);
             const center = box.getCenter(new THREE.Vector3());
             largeGroup.position.sub(center);
-            hinge.userData.folded = false;
         }
 
         const raycaster = new THREE.Raycaster();
@@ -287,14 +296,14 @@
                 }
                 const hinge = obj;
                 if (hinge.parent === largeGroup) {
-                    if (e.button === 0 && !hinge.userData.folded) {
+                    if (e.button === 0) {
                         const n = hinge.userData.neighbors;
-                        if (n.right) foldHinge(hinge, 'right');
-                        else if (n.left) foldHinge(hinge, 'left');
-                        else if (n.up) foldHinge(hinge, 'up');
-                        else if (n.down) foldHinge(hinge, 'down');
-                    } else if (e.button === 2 && hinge.userData.folded) {
-                        unfoldHinge(hinge);
+                        if (n.right) foldChain(hinge, 'right');
+                        else if (n.left) foldChain(hinge, 'left');
+                        else if (n.up) foldChain(hinge, 'up');
+                        else if (n.down) foldChain(hinge, 'down');
+                    } else if (e.button === 2) {
+                        unfoldChain(hinge);
                     }
                 }
             }
