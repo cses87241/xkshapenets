@@ -88,7 +88,7 @@
             <div id="large-view">
                 <button id="back-btn">← 回到展開圖列表</button>
                 <canvas id="large-canvas"></canvas>
-                <div id="hint">左鍵點擊方格：該方格摺 90°｜右鍵點擊：展開該方格｜滾輪縮放</div>
+                <div id="hint">左鍵點擊方格：往有相鄰方格的方向摺 90°｜右鍵：展開</div>
             </div>
         </div>
     </div>
@@ -127,12 +127,29 @@
         function buildNet(blocks) {
             const group = new THREE.Group();
             const size = 0.85;
+            const positions = [];
+
             blocks.forEach(([x, y]) => {
                 const sq = createSquare(size);
                 sq.position.set(x * size, y * size, 0);
-                sq.userData.origPos = sq.position.clone();
+                sq.userData.gridX = x;
+                sq.userData.gridY = y;
                 group.add(sq);
+                positions.push({ x, y, obj: sq });
             });
+
+            // 建立相鄰關係
+            group.children.forEach(sq => {
+                const gx = sq.userData.gridX;
+                const gy = sq.userData.gridY;
+                sq.userData.neighbors = {
+                    right: positions.find(p => p.x === gx + 1 && p.y === gy)?.obj || null,
+                    left: positions.find(p => p.x === gx - 1 && p.y === gy)?.obj || null,
+                    up: positions.find(p => p.x === gx && p.y === gy + 1)?.obj || null,
+                    down: positions.find(p => p.x === gx && p.y === gy - 1)?.obj || null
+                };
+            });
+
             const box = new THREE.Box3().setFromObject(group);
             const center = box.getCenter(new THREE.Vector3());
             group.position.sub(center);
@@ -175,7 +192,6 @@
             });
         }
 
-        // Large view
         const largeCanvas = document.getElementById('large-canvas');
         const largeScene = new THREE.Scene();
         largeScene.background = new THREE.Color(0x111111);
@@ -238,14 +254,23 @@
                 }
                 if (target.parent === largeGroup) {
                     if (e.button === 0) {
-                        // 左鍵：摺 90 度
+                        // 左鍵：往有相鄰的方向摺
                         if (!target.userData.folded) {
-                            target.rotation.x = -Math.PI / 2;
+                            const n = target.userData.neighbors;
+                            if (n.right) {
+                                target.rotation.y = Math.PI / 2;
+                            } else if (n.left) {
+                                target.rotation.y = -Math.PI / 2;
+                            } else if (n.up) {
+                                target.rotation.x = Math.PI / 2;
+                            } else if (n.down) {
+                                target.rotation.x = -Math.PI / 2;
+                            }
                             target.userData.folded = true;
                         }
                     } else if (e.button === 2) {
                         // 右鍵：展開
-                        target.rotation.x = 0;
+                        target.rotation.set(0, 0, 0);
                         target.userData.folded = false;
                     }
                 }
