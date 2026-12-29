@@ -99,7 +99,7 @@
                     <div data-s="4">5. 4 往另一方向摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「上一步」，從 5 回到 4 時方格 4 先打開</div>
+                <div id="hint">點擊「上一步」，4 正確回到貼著 3 的狀態</div>
             </div>
         </div>
     </div>
@@ -392,11 +392,11 @@
 
             const faces = foldGroup.userData.faces;
 
-            // 從第 5 步回到第 4 步：方格 4 先打開（保持附著 3）
+            // 從第 5 步回到第 4 步：4 保持附著 3，設成貼著的角度
             if (currentStep === 5) {
                 const face4 = faces['4'];
                 if (face4.parent === faces['3']) {
-                    face4.rotation.y = 0; // 直接打開
+                    face4.rotation.set(0, 0, 0); // 貼著 3
                 }
                 history.pop();
             } else {
