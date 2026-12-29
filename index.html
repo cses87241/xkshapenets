@@ -303,7 +303,8 @@
                 const f = faces[k];
                 state[k] = {
                     position: f.position.clone(),
-                    rotation: f.rotation.clone()
+                    rotation: f.rotation.clone(),
+                    parent: f.parent
                 };
             });
             history.push(state);
@@ -313,6 +314,16 @@
             if (history.length === 0) return;
             const state = history.pop();
             const faces = foldGroup.userData.faces;
+
+            // 先把所有面拔回 root
+            Object.keys(faces).forEach(k => {
+                const f = faces[k];
+                if (f.parent !== foldGroup) {
+                    foldGroup.attach(f);
+                }
+            });
+
+            // 再還原位置與旋轉
             Object.keys(state).forEach(k => {
                 const f = faces[k];
                 f.position.copy(state[k].position);
