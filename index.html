@@ -226,49 +226,40 @@
 
         function buildCrossNet() {
             const root = new THREE.Group();
-            const size = 1.4;
-            const half = size / 2;
+            const size = 1.5;
+            const faces = {};
 
-            // 用樞紐組保持連接
-            function makeHingeFace(label, localX, localY) {
-                const hinge = new THREE.Group();
-                const face = createSquare(size);
-
-                // 數字
+            function makeFace(label) {
+                const g = createSquare(size);
                 const c = document.createElement('canvas');
                 c.width = 128; c.height = 128;
                 const ctx = c.getContext('2d');
-                ctx.fillStyle = '#222';
-                ctx.font = 'bold 60px sans-serif';
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 64px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(label, 64, 64);
                 const tex = new THREE.CanvasTexture(c);
-                const lm = new THREE.Mesh(new THREE.PlaneGeometry(size*0.4, size*0.4), new THREE.MeshBasicMaterial({map: tex, transparent: true}));
+                const lm = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.45, size * 0.45), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
                 lm.position.z = 0.01;
-                face.add(lm);
-
-                face.position.set(localX, localY, 0);
-                hinge.add(face);
-                return hinge;
+                g.add(lm);
+                return g;
             }
 
-            const faces = {};
-            // 樞紐位置設在共同邊
-            faces['2'] = makeHingeFace('2', 0, 0); // 中心
-            faces['1'] = makeHingeFace('1', -half, 0);
-            faces['3'] = makeHingeFace('3', half, 0);
-            faces['4'] = makeHingeFace('4', half, 0);
-            faces['5'] = makeHingeFace('5', 0, half);
-            faces['6'] = makeHingeFace('6', 0, -half);
+            // 保持原本十字排列
+            faces['1'] = makeFace('1');
+            faces['2'] = makeFace('2');
+            faces['3'] = makeFace('3');
+            faces['4'] = makeFace('4');
+            faces['5'] = makeFace('5');
+            faces['6'] = makeFace('6');
 
-            // 初始位置
-            faces['2'].position.set(0, 0, 0);
-            faces['1'].position.set(-size, 0, 0);
-            faces['3'].position.set(size, 0, 0);
-            faces['4'].position.set(size * 2, 0, 0);
-            faces['5'].position.set(0, size, 0);
-            faces['6'].position.set(0, -size, 0);
+            faces['1'].position.set(-size * 1.5, 0, 0);
+            faces['2'].position.set(-size * 0.5, 0, 0);
+            faces['3'].position.set(size * 0.5, 0, 0);
+            faces['4'].position.set(size * 1.5, 0, 0);
+            faces['5'].position.set(-size * 0.5, size, 0);
+            faces['6'].position.set(-size * 0.5, -size, 0);
 
             Object.values(faces).forEach(f => root.add(f));
 
@@ -277,15 +268,17 @@
             root.position.sub(center);
 
             root.userData.faces = faces;
+            root.userData.size = size;
             return root;
         }
 
+        // 每一步的樞紐偏移（相對該面中心到共同邊）
         const foldSteps = [
-            { face: '1', axis: 'y', angle: Math.PI / 2 },
-            { face: '5', axis: 'x', angle: -Math.PI / 2 },
-            { face: '6', axis: 'x', angle: Math.PI / 2 },
-            { face: '3', axis: 'y', angle: -Math.PI / 2 },
-            { face: '4', axis: 'y', angle: Math.PI / 2 }
+            { face: '1', axis: 'y', angle: Math.PI / 2, pivot: { x: 0.75, y: 0 } },
+            { face: '5', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: -0.75 } },
+            { face: '6', axis: 'x', angle: Math.PI / 2, pivot: { x: 0, y: 0.75 } },
+            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.75, y: 0 } },
+            { face: '4', axis: 'y', angle: Math.PI / 2, pivot: { x: -0.75, y: 0 } }
         ];
 
         function updateStepList() {
@@ -296,17 +289,34 @@
             document.getElementById('next-btn').disabled = currentStep >= foldSteps.length || isAnimating;
         }
 
-        function animateFold(hinge, axis, targetAngle, duration = 1000) {
+        function animateFoldAroundEdge(face, axis, targetAngle, pivotRel, duration = 1000) {
             return new Promise(resolve => {
                 isAnimating = true;
                 updateStepList();
-                const start = hinge.rotation[axis];
+
+                const size = foldGroup.userData.size;
+                const pivot = new THREE.Vector3(
+                    face.position.x + pivotRel.x * size,
+                    face.position.y + pivotRel.y * size,
+                    0
+                );
+
+                const startAngle = face.rotation[axis];
+                const startPos = face.position.clone();
                 const startTime = performance.now();
 
                 function tick(now) {
                     const t = Math.min((now - startTime) / duration, 1);
                     const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-                    hinge.rotation[axis] = start + (targetAngle - start) * ease;
+                    const ang = startAngle + (targetAngle - startAngle) * ease;
+
+                    // 繞 pivot 旋轉
+                    const offset = startPos.clone().sub(pivot);
+                    const rotAxis = axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+                    offset.applyAxisAngle(rotAxis, ang - startAngle);
+                    face.position.copy(pivot).add(offset);
+                    face.rotation[axis] = ang;
+
                     if (t < 1) {
                         requestAnimationFrame(tick);
                     } else {
@@ -322,9 +332,9 @@
         async function doNext() {
             if (currentStep >= foldSteps.length || isAnimating) return;
             const s = foldSteps[currentStep];
-            const hinge = foldGroup.userData.faces[s.face];
-            const target = hinge.rotation[s.axis] + s.angle;
-            await animateFold(hinge, s.axis, target);
+            const face = foldGroup.userData.faces[s.face];
+            const target = face.rotation[s.axis] + s.angle;
+            await animateFoldAroundEdge(face, s.axis, target, s.pivot);
             currentStep++;
             updateStepList();
         }
