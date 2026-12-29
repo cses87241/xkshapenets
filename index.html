@@ -88,7 +88,7 @@
             <div id="large-view">
                 <button id="back-btn">← 回到展開圖列表</button>
                 <canvas id="large-canvas"></canvas>
-                <div id="hint">左鍵點擊方格：沿共用黑線摺 90°｜右鍵：展開</div>
+                <div id="hint">點擊黑線：沿該邊摺 90°｜右鍵點擊已摺面：展開</div>
             </div>
         </div>
     </div>
@@ -120,6 +120,7 @@
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
+            g.userData.isSquare = true;
             g.userData.folded = false;
             return g;
         }
@@ -132,7 +133,7 @@
             blocks.forEach(([x, y]) => {
                 const pivot = new THREE.Group();
                 const sq = createSquare(size);
-                sq.position.set(size / 2, size / 2, 0); // 相對 pivot 的位置
+                sq.position.set(size / 2, size / 2, 0);
                 pivot.add(sq);
                 pivot.position.set(x * size, y * size, 0);
                 pivot.userData.gx = x;
@@ -142,7 +143,6 @@
                 map[`${x},${y}`] = pivot;
             });
 
-            // 建立相鄰
             root.children.forEach(pivot => {
                 const x = pivot.userData.gx;
                 const y = pivot.userData.gy;
@@ -236,9 +236,8 @@
             }, 50);
         }
 
-        function foldPivot(pivot, dir) {
+        function foldAlongEdge(pivot, dir) {
             const size = 0.85;
-            // 移動 pivot 到共用邊並旋轉
             if (dir === 'right') {
                 pivot.position.x += size;
                 pivot.rotation.y = Math.PI / 2;
@@ -281,17 +280,19 @@
 
             if (intersects.length > 0) {
                 let obj = intersects[0].object;
+                // 找到最近的 pivot
                 while (obj.parent && obj.parent !== largeGroup) {
                     obj = obj.parent;
                 }
                 const pivot = obj;
                 if (pivot.parent === largeGroup) {
                     if (e.button === 0 && !pivot.userData.folded) {
+                        // 左鍵：沿有相鄰的邊摺
                         const n = pivot.userData.neighbors;
-                        if (n.right) foldPivot(pivot, 'right');
-                        else if (n.left) foldPivot(pivot, 'left');
-                        else if (n.up) foldPivot(pivot, 'up');
-                        else if (n.down) foldPivot(pivot, 'down');
+                        if (n.right) foldAlongEdge(pivot, 'right');
+                        else if (n.left) foldAlongEdge(pivot, 'left');
+                        else if (n.up) foldAlongEdge(pivot, 'up');
+                        else if (n.down) foldAlongEdge(pivot, 'down');
                     } else if (e.button === 2 && pivot.userData.folded) {
                         unfoldPivot(pivot);
                     }
