@@ -99,7 +99,7 @@
                     <div data-s="4">5. 4 往另一方向摺 90°</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
-                <div id="hint">點擊「上一步」直接回到前一步</div>
+                <div id="hint">點擊「上一步」，從 5 回到 4 時方格 4 先打開</div>
             </div>
         </div>
     </div>
@@ -314,7 +314,6 @@
             const state = history.pop();
             const faces = foldGroup.userData.faces;
 
-            // 先把所有面拔回 root
             Object.keys(faces).forEach(k => {
                 const f = faces[k];
                 if (f.parent !== foldGroup) {
@@ -322,7 +321,6 @@
                 }
             });
 
-            // 直接還原
             Object.keys(state).forEach(k => {
                 const f = faces[k];
                 f.position.copy(state[k].position);
@@ -391,7 +389,20 @@
 
         function doPrev() {
             if (currentStep <= 0 || isAnimating) return;
-            restoreState();
+
+            const faces = foldGroup.userData.faces;
+
+            // 從第 5 步回到第 4 步：方格 4 先打開（保持附著 3）
+            if (currentStep === 5) {
+                const face4 = faces['4'];
+                if (face4.parent === faces['3']) {
+                    face4.rotation.y = 0; // 直接打開
+                }
+                history.pop();
+            } else {
+                restoreState();
+            }
+
             currentStep--;
             updateStepList();
         }
