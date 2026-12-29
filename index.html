@@ -88,7 +88,7 @@
             <div id="large-view">
                 <button id="back-btn">← 回到展開圖列表</button>
                 <canvas id="large-canvas"></canvas>
-                <div id="hint">左鍵點一次：往下摺一步｜右鍵點一次：回上一步｜滾輪縮放</div>
+                <div id="hint">左鍵點擊方格：該方格摺 90°｜右鍵點擊：展開該方格｜滾輪縮放</div>
             </div>
         </div>
     </div>
@@ -111,9 +111,6 @@
             { name: '11', blocks: [[0,0],[1,0],[2,0],[1,1],[1,2],[2,-1]] }
         ];
 
-        let foldStep = 0;
-        const maxSteps = 6;
-
         function createSquare(size = 0.85) {
             const geo = new THREE.PlaneGeometry(size, size);
             const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
@@ -123,6 +120,7 @@
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
+            g.userData.folded = false;
             return g;
         }
 
@@ -132,6 +130,7 @@
             blocks.forEach(([x, y]) => {
                 const sq = createSquare(size);
                 sq.position.set(x * size, y * size, 0);
+                sq.userData.origPos = sq.position.clone();
                 group.add(sq);
             });
             const box = new THREE.Box3().setFromObject(group);
@@ -168,8 +167,6 @@
                     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                     renderer.render(scene, camera);
                 }
-
-                // 多次嘗試確保渲染
                 setTimeout(draw, 50);
                 setTimeout(draw, 200);
                 setTimeout(draw, 500);
@@ -203,7 +200,6 @@
         window.addEventListener('resize', resizeLarge);
 
         function openLarge(net) {
-            foldStep = 0;
             document.getElementById('gallery').style.display = 'none';
             document.getElementById('large-view').classList.add('active');
 
@@ -220,32 +216,40 @@
             }, 50);
         }
 
-        function foldOneStep() {
-            if (!largeGroup || foldStep >= maxSteps) return;
-            foldStep++;
-            const t = foldStep / maxSteps;
-            largeGroup.children.forEach((child, i) => {
-                if (i === 0) return;
-                child.rotation.x = -Math.PI / 2 * t * 0.8;
-                child.position.z = t * 0.4 * (i % 3);
-            });
-        }
-
-        function undoOneStep() {
-            if (!largeGroup || foldStep <= 0) return;
-            foldStep--;
-            const t = foldStep / maxSteps;
-            largeGroup.children.forEach((child, i) => {
-                if (i === 0) return;
-                child.rotation.x = -Math.PI / 2 * t * 0.8;
-                child.position.z = t * 0.4 * (i % 3);
-            });
-        }
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
 
         largeCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
         largeCanvas.addEventListener('pointerdown', (e) => {
-            if (e.button === 0) foldOneStep();
-            else if (e.button === 2) undoOneStep();
+            if (!largeGroup) return;
+
+            const rect = largeCanvas.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, largeCamera);
+            const intersects = raycaster.intersectObjects(largeGroup.children, true);
+
+            if (intersects.length > 0) {
+                let target = intersects[0].object;
+                while (target.parent && target.parent !== largeGroup) {
+                    target = target.parent;
+                }
+                if (target.parent === largeGroup) {
+                    if (e.button === 0) {
+                        // 左鍵：摺 90 度
+                        if (!target.userData.folded) {
+                            target.rotation.x = -Math.PI / 2;
+                            target.userData.folded = true;
+                        }
+                    } else if (e.button === 2) {
+                        // 右鍵：展開
+                        target.rotation.x = 0;
+                        target.userData.folded = false;
+                    }
+                }
+            }
         });
 
         document.getElementById('back-btn').onclick = () => {
@@ -260,7 +264,6 @@
         }
         animate();
 
-        // Init
         renderGallery();
 
         document.querySelectorAll('.btn').forEach(btn => {
