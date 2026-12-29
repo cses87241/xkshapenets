@@ -89,7 +89,7 @@
                     <div data-s="0">1. 1 沿與 2 共同邊往上摺 90°</div>
                     <div data-s="1">2. 5 沿與 2 共同邊往上摺 90°</div>
                     <div data-s="2">3. 6 沿與 2 共同邊往上摺 90°</div>
-                    <div data-s="3">4. 4 往 3 摺 90°</div>
+                    <div data-s="3">4. 4 往另一方向摺 90°</div>
                     <div data-s="4">5. 3 往 2 摺（4 跟著動）</div>
                 </div>
                 <canvas id="fold-canvas"></canvas>
@@ -194,7 +194,6 @@
         let foldGroup = null;
         let currentStep = 0;
         let isAnimating = false;
-        let face3Group = null;
 
         function resizeFold() {
             const w = foldCanvas.clientWidth;
@@ -272,12 +271,13 @@
             return root;
         }
 
+        // 4 方向反轉
         const foldSteps = [
             { face: '1', axis: 'y', angle: Math.PI / 2, pivot: { x: 0.5, y: 0 } },
             { face: '5', axis: 'x', angle: Math.PI / 2, pivot: { x: 0, y: -0.5 } },
             { face: '6', axis: 'x', angle: -Math.PI / 2, pivot: { x: 0, y: 0.5 } },
-            { face: '4', axis: 'y', angle: Math.PI / 2, pivot: { x: -0.5, y: 0 } }, // 先摺 4
-            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 }, attach: '4' } // 摺 3 時 4 跟著
+            { face: '4', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 } }, // 反方向
+            { face: '3', axis: 'y', angle: -Math.PI / 2, pivot: { x: -0.5, y: 0 }, attach: '4' }
         ];
 
         function updateStepList() {
@@ -333,7 +333,6 @@
             const faces = foldGroup.userData.faces;
 
             if (s.attach) {
-                // 摺 3 時把 4 設成 3 的子物件，讓它跟著動
                 const face3 = faces['3'];
                 const face4 = faces['4'];
                 face3.attach(face4);
