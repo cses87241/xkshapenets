@@ -88,7 +88,7 @@
             <div id="large-view">
                 <button id="back-btn">← 回到展開圖列表</button>
                 <canvas id="large-canvas"></canvas>
-                <div id="hint">左鍵點擊方格：往有相鄰方格的方向摺 90°｜右鍵：展開</div>
+                <div id="hint">左鍵點擊方格：沿黑線摺 90°（像摺紙）｜右鍵：展開</div>
             </div>
         </div>
     </div>
@@ -116,37 +116,38 @@
             const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
             const mesh = new THREE.Mesh(geo, mat);
             const edges = new THREE.EdgesGeometry(geo);
-            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x222222 }));
+            const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111111 }));
             const g = new THREE.Group();
             g.add(mesh);
             g.add(lines);
             g.userData.folded = false;
+            g.userData.foldAngle = 0;
             return g;
         }
 
         function buildNet(blocks) {
             const group = new THREE.Group();
             const size = 0.85;
-            const positions = [];
+            const map = {};
 
             blocks.forEach(([x, y]) => {
                 const sq = createSquare(size);
                 sq.position.set(x * size, y * size, 0);
-                sq.userData.gridX = x;
-                sq.userData.gridY = y;
+                sq.userData.gx = x;
+                sq.userData.gy = y;
                 group.add(sq);
-                positions.push({ x, y, obj: sq });
+                map[`${x},${y}`] = sq;
             });
 
             // 建立相鄰關係
             group.children.forEach(sq => {
-                const gx = sq.userData.gridX;
-                const gy = sq.userData.gridY;
+                const x = sq.userData.gx;
+                const y = sq.userData.gy;
                 sq.userData.neighbors = {
-                    right: positions.find(p => p.x === gx + 1 && p.y === gy)?.obj || null,
-                    left: positions.find(p => p.x === gx - 1 && p.y === gy)?.obj || null,
-                    up: positions.find(p => p.x === gx && p.y === gy + 1)?.obj || null,
-                    down: positions.find(p => p.x === gx && p.y === gy - 1)?.obj || null
+                    right: map[`${x+1},${y}`] || null,
+                    left: map[`${x-1},${y}`] || null,
+                    up: map[`${x},${y+1}`] || null,
+                    down: map[`${x},${y-1}`] || null
                 };
             });
 
@@ -232,6 +233,48 @@
             }, 50);
         }
 
+        function foldAroundEdge(target, direction) {
+            // 簡化：將方格沿相鄰邊旋轉 90 度（保持連接感）
+            const size = 0.85;
+            const half = size / 2;
+
+            if (direction === 'right') {
+                target.rotation.y = Math.PI / 2;
+                target.position.x += half;
+                target.position.z += half;
+            } else if (direction === 'left') {
+                target.rotation.y = -Math.PI / 2;
+                target.position.x -= half;
+                target.position.z += half;
+            } else if (direction === 'up') {
+                target.rotation.x = -Math.PI / 2;
+                target.position.y += half;
+                target.position.z += half;
+            } else if (direction === 'down') {
+                target.rotation.x = Math.PI / 2;
+                target.position.y -= half;
+                target.position.z += half;
+            }
+            target.userData.folded = true;
+            target.userData.foldDir = direction;
+        }
+
+        function unfold(target) {
+            // 簡單回到平面（重新計算位置）
+            const size = 0.85;
+            target.rotation.set(0, 0, 0);
+            target.position.set(
+                target.userData.gx * size,
+                target.userData.gy * size,
+                0
+            );
+            // 重新居中整個 group
+            const box = new THREE.Box3().setFromObject(largeGroup);
+            const center = box.getCenter(new THREE.Vector3());
+            largeGroup.position.sub(center);
+            target.userData.folded = false;
+        }
+
         const raycaster = new THREE.Raycaster();
         const mouse = new THREE.Vector2();
 
@@ -253,25 +296,14 @@
                     target = target.parent;
                 }
                 if (target.parent === largeGroup) {
-                    if (e.button === 0) {
-                        // 左鍵：往有相鄰的方向摺
-                        if (!target.userData.folded) {
-                            const n = target.userData.neighbors;
-                            if (n.right) {
-                                target.rotation.y = Math.PI / 2;
-                            } else if (n.left) {
-                                target.rotation.y = -Math.PI / 2;
-                            } else if (n.up) {
-                                target.rotation.x = Math.PI / 2;
-                            } else if (n.down) {
-                                target.rotation.x = -Math.PI / 2;
-                            }
-                            target.userData.folded = true;
-                        }
-                    } else if (e.button === 2) {
-                        // 右鍵：展開
-                        target.rotation.set(0, 0, 0);
-                        target.userData.folded = false;
+                    if (e.button === 0 && !target.userData.folded) {
+                        const n = target.userData.neighbors;
+                        if (n.right) foldAroundEdge(target, 'right');
+                        else if (n.left) foldAroundEdge(target, 'left');
+                        else if (n.up) foldAroundEdge(target, 'up');
+                        else if (n.down) foldAroundEdge(target, 'down');
+                    } else if (e.button === 2 && target.userData.folded) {
+                        unfold(target);
                     }
                 }
             }
